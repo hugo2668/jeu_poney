@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="jeu_poney">
+  <meta name="theme-color" content="#4aa8e8">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <title>jeu_poney</title>
+</head>
+<body>
+  <canvas id="jeu"></canvas>
+
+  <div id="hud" class="cache">
+    <div>
+      <div id="score">0</div>
+      <div id="compteurs"></div>
+      <div id="temps-restant" role="timer"></div>
+    </div>
+    <div class="droite">
+      <div id="vies"></div>
+      <div class="boutons">
+        <button id="btn-son" aria-label="Son">🔊</button>
+        <button id="btn-pause" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ecran-accueil" class="ecran">
+    <h1>Cessna Party</h1>
+    <p id="intro-cessna" class="cache"></p>
+    <p>Glisse ton doigt n'importe où pour piloter.</p>
+    <div class="legende">
+      <h2>À collecter</h2>
+      <div class="rangee">
+        <figure><canvas data-objet="cigarette"></canvas><figcaption>Cigarette<br><b>+10</b></figcaption></figure>
+        <figure><canvas data-objet="vape"></canvas><figcaption>Vape JNR<br><b>+20</b></figcaption></figure>
+        <figure><canvas data-objet="biere"></canvas><figcaption>Bière<br><b>+30</b></figcaption></figure>
+      </div>
+      <h2>À éviter (3 vies)</h2>
+      <div class="rangee">
+        <figure><canvas data-objet="salade"></canvas><figcaption>Salade</figcaption></figure>
+      </div>
+    </div>
+    <div class="choix-depart">
+      <button id="btn-jouer" class="principal">Décoller</button>
+      <button id="btn-retour-intro" class="principal secondaire cache">Retour</button>
+    </div>
+  </div>
+
+  <div id="ecran-pause" class="ecran cache">
+    <h1>Pause</h1>
+    <button id="btn-reprendre" class="principal">Reprendre</button>
+  </div>
+
+  <div id="ecran-fin" class="ecran cache">
+    <h1 id="titre-fin">Crash !</h1>
+    <section id="decouverte" class="cache" aria-labelledby="element-trouve">
+      <p>Élément clé trouvé</p>
+      <h2 id="element-trouve"></h2>
+      <blockquote id="replique-decouverte"></blockquote>
+    </section>
+    <p class="grand" id="score-final"></p>
+    <p id="detail-final"></p>
+    <p id="record-final"></p>
+    <button id="btn-rejouer" class="principal">Rejouer</button>
+    <button id="btn-retour" class="principal cache">Retour à l’aérodrome</button>
+  </div>
+
+  <script src="../../js/donnees/quetes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

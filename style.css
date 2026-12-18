@@ -1,0 +1,62 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #2b1b4a;
+}
+
+/* Empêche Safari de faire défiler, zoomer ou sélectionner */
+body {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Sur ordinateur, le jeu reste étroit comme un téléphone */
+#jeu {
+  --marge-sure-haut: env(safe-area-inset-top, 0px);
+  --marge-sure-droite: env(safe-area-inset-right, 0px);
+  --marge-sure-bas: env(safe-area-inset-bottom, 0px);
+  --marge-sure-gauche: env(safe-area-inset-left, 0px);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.vol-cessna {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: solid #4aa8e8;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#tourner {
+  display: none;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  background: #6b4c9a;
+  color: #fff;
+  font: bold 22px sans-serif;
+}
+
+/* Message seulement sur un écran tactile tenu en paysage */
+@media (orientation: landscape) and (pointer: coarse) {
+  #tourner {
+    display: flex;
+  }
+}
