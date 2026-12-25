@@ -5,12 +5,23 @@ class SceneCessna extends Phaser.Scene {
   }
 
   create() {
+    audioJeu.quitterAmbiancesVillage();
+    audioJeu.choisirMusique('cessna');
+    const monde = this.scene.get('monde');
     const vol = document.createElement('iframe');
     vol.className = 'vol-cessna';
-    vol.title = 'Cessna Party';
+    vol.title = 'Vol en Cessna';
     vol.src = 'mini-jeux/cessna/index.html';
+    vol.volumeBruitages = () => audioJeu.volume('bruitages');
+    vol.jouerClic = () => audioJeu.jouerClic();
     // Le résultat du vol peut afficher la découverte dès qu'elle est enregistrée.
-    vol.enregistrerDecouverte = () => this.scene.get('monde').decouvrirPorteService();
+    vol.enregistrerDecouverte = (sonActif) => {
+      const decouverte = monde.decouvrirPorteService();
+      if (decouverte && sonActif) audioJeu.jouerBruitages('mission');
+      return decouverte;
+    };
+    vol.plumeDisponible = () => !monde.plumeDoreeRecuperee;
+    vol.enregistrerPlume = () => monde.recupererObjetStatue('plumeDoreeRecuperee');
 
     const revenir = (event) => {
       if (event.origin !== window.location.origin || event.source !== vol.contentWindow) return;

@@ -4,17 +4,21 @@ class SceneObjectif extends Phaser.Scene {
     super('objectif');
   }
 
-  create({ depuisPause }) {
+  create({ depuisPause, origine }) {
     let message = QUETE_PRINCIPALE.introduction;
     if (depuisPause) {
-      const { porteServiceTrouvee, sandwichPret, echarpeRecuperee, ticketParisRecupere } = this.scene.get('monde');
-      const elements = [];
-      if (echarpeRecuperee) elements.push(QUETE_ZEBRA.objectif);
-      if (porteServiceTrouvee) elements.push(QUETE_CESSNA.element);
-      if (ticketParisRecupere) elements.push(QUETE_PARIS.objectif);
-      message += `\n\nÉléments trouvés : ${elements.length}/${QUETE_PRINCIPALE.totalElements}`;
+      const monde = this.scene.get('monde');
+      const elements = ELEMENTS_TOUR.filter(({ cle }) => monde[cle]).map(({ cle, objectif }) =>
+        cle === 'sandwichPret' && monde.etapeTour >= ETAPES_TOUR.autorisation
+          ? 'Sandwich remis au gardien' : objectif);
+      message = 'Retrouve ton cœur, volé dans le TrotTrobus, au sommet de la tour de Perpigrand.';
+      message += `\n\nÉléments trouvés : ${elements.length}/${ELEMENTS_TOUR.length}`;
       if (elements.length) message += `\n${elements.join('\n')}`;
-      if (sandwichPret) message += `\n${QUETE_BOULANGERIE.objectif}`;
+      if (monde.etapeTour > ETAPES_TOUR.entreeFermee) {
+        const progression = monde.etapeTour === ETAPES_TOUR.passageBrimOuvert && monde.videurDistrait
+          ? QUETE_TOUR.videur.objectif : QUETE_TOUR.progression[monde.etapeTour];
+        message += `\n\n${progression}`;
+      }
     }
 
     creerPanneau(this, {
@@ -24,7 +28,7 @@ class SceneObjectif extends Phaser.Scene {
         libelle: depuisPause ? 'Retour' : 'Au galop !',
         action: () => {
           if (depuisPause) {
-            this.scene.start('pause');
+            this.scene.start('pause', { origine });
             return;
           }
           this.scene.resume('monde');

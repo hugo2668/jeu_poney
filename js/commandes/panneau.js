@@ -1,9 +1,9 @@
 // Cadre et boutons communs à la pause et à l'objectif.
-function creerPanneau(scene, { titre, message, boutons, colonnes = 1, appuiComplet = false }) {
-  const ombre = scene.add.rectangle(0, 0, 1, 1, 0x291b3e, 0.48).setOrigin(0);
+function creerPanneau(scene, { titre, message, boutons, contenu, colonnes = 1, appuiComplet = false, boutonsEnBas = false }) {
+  const ombre = !boutonsEnBas && scene.add.rectangle(0, 0, 1, 1, 0x291b3e, 0.48).setOrigin(0);
   const cadre = scene.add.graphics();
-  const fleur = scene.add.image(0, 0, 'decor_buisson_rose').setDisplaySize(32, 28);
-  const entete = scene.add.text(0, 0, titre, {
+  const fleur = !boutonsEnBas && scene.add.image(0, 0, 'decor_buisson_rose').setDisplaySize(32, 28);
+  const entete = !boutonsEnBas && scene.add.text(0, 0, titre, {
     fontFamily: 'Georgia', fontSize: '28px', fontStyle: 'bold', color: '#442956'
   }).setOrigin(0, 0.5);
   const texte = message && scene.add.text(0, 0, message, {
@@ -11,25 +11,39 @@ function creerPanneau(scene, { titre, message, boutons, colonnes = 1, appuiCompl
   });
 
   let fermeture = false;
-  const commandes = boutons.map(({ libelle, action, resterOuvert, principal }, i) => {
+  const commandes = boutons.map(({ libelle, action, resterOuvert }) => {
     const zone = scene.add.zone(0, 0, 1, 1).setInteractive({ useHandCursor: true });
+    const fond = scene.add.rectangle(0, 0, 1, 1, 0xf0dff3).setOrigin(0);
     const etiquette = scene.add.text(0, 0, libelle, {
       fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold', color: '#34273f'
     }).setOrigin(0.5);
     let doigt;
-    if (appuiComplet) {
-      zone.on('pointerdown', (p) => { doigt = p.id; });
-      zone.on('pointerout', () => { doigt = undefined; });
-    }
-    zone.on('pointerup', (p) => {
-      if (appuiComplet && doigt !== p.id) return;
+    const relacher = () => {
       doigt = undefined;
-      if (fermeture) return;
+      fond.setFillStyle(0xf0dff3);
+    };
+    zone.on('pointerdown', (p) => {
+      if (fermeture || doigt !== undefined) return;
+      doigt = p.id;
+      fond.setFillStyle(0xe1c7eb);
+    });
+    zone.on('pointerout', (p) => { if (doigt === p.id) relacher(); });
+    zone.on('pointerup', (p) => {
+      const valider = !fermeture && (!appuiComplet || doigt === p.id);
+      if (doigt === p.id) relacher();
+      if (!valider) return;
       fermeture = !resterOuvert;
+      audioJeu.jouerClic();
       action();
     });
-    return { zone, etiquette, principal: principal ?? i === 0 };
+    return { zone, fond, etiquette, relacher };
   });
+  const relacherTout = () => commandes.forEach(({ relacher }) => relacher());
+  const canvas = scene.sys.game.canvas;
+  scene.input.on('pointerupoutside', relacherTout);
+  scene.input.on('gameout', relacherTout);
+  canvas.addEventListener('touchcancel', relacherTout, true);
+  canvas.addEventListener('pointercancel', relacherTout, true);
 
   const placer = ({ width, height }) => {
     const sure = margesSures(scene);
@@ -46,7 +60,8 @@ function creerPanneau(scene, { titre, message, boutons, colonnes = 1, appuiCompl
     const lignes = Math.ceil(commandes.length / colonnes);
     const hauteurCommandes = lignes * (hauteurBouton + espace) - espace;
     const largeurBouton = (largeurInterieure - (colonnes - 1) * espace) / colonnes;
-    const hauteurSansTexte = 2 * marge + hauteurEntete + hauteurCommandes;
+    const hauteurContenu = contenu ? (compact ? 70 : 100) : 0;
+    const hauteurSansTexte = 2 * marge + hauteurEntete + hauteurCommandes + hauteurContenu;
     let hauteur = hauteurSansTexte;
     if (texte) {
       let police = 17;
@@ -62,8 +77,13 @@ function creerPanneau(scene, { titre, message, boutons, colonnes = 1, appuiCompl
     const ligneTitre = y + marge + 16;
     const debutContenu = y + marge + hauteurEntete;
 
-    ombre.setSize(width, height);
     cadre.clear();
+    if (boutonsEnBas) {
+      placerBoutons(height - sure.bas - 12 - hauteurCommandes);
+      return;
+    }
+
+    ombre.setSize(width, height);
     cadre.fillStyle(0x241632, 0.55).fillRect(x + 5, y + 7, largeur - 2, hauteur - 2);
     // Deux rectangles croisés découpent les coins en marches de quatre pixels.
     cadre.fillStyle(0x442956).fillRect(x + 4, y, largeur - 8, hauteur)
@@ -77,24 +97,33 @@ function creerPanneau(scene, { titre, message, boutons, colonnes = 1, appuiCompl
       entete.setFontSize(Math.floor(28 * (largeurInterieure - 42) / entete.width));
     }
     entete.setPosition(gauche + 42, ligneTitre);
-    if (texte) texte.setPosition(gauche, debutContenu);
+    if (texte) texte.setPosition(gauche, debutContenu + hauteurContenu);
+    contenu?.(gauche, debutContenu, largeurInterieure, hauteurContenu);
 
-    const premierBouton = y + hauteur - marge - hauteurCommandes;
-    commandes.forEach(({ zone, etiquette, principal }, i) => {
-      const haut = premierBouton + Math.floor(i / colonnes) * (hauteurBouton + espace);
-      const bord = gauche + (i % colonnes) * (largeurBouton + espace);
-      cadre.fillStyle(0x442956).fillRect(bord, haut, largeurBouton, hauteurBouton);
-      cadre.fillStyle(principal ? 0xdce9b5 : 0xf0dff3)
-        .fillRect(bord + 3, haut + 3, largeurBouton - 6, hauteurBouton - 8);
-      zone.setSize(largeurBouton, hauteurBouton)
-        .setPosition(bord + largeurBouton / 2, haut + hauteurBouton / 2);
-      etiquette.setPosition(zone.x, zone.y - 1);
-    });
+    placerBoutons(y + hauteur - marge - hauteurCommandes);
+
+    function placerBoutons(premierBouton) {
+      commandes.forEach(({ zone, fond, etiquette }, i) => {
+        const haut = premierBouton + Math.floor(i / colonnes) * (hauteurBouton + espace);
+        const bord = gauche + (i % colonnes) * (largeurBouton + espace);
+        cadre.fillStyle(0x442956).fillRect(bord, haut, largeurBouton, hauteurBouton);
+        fond.setPosition(bord + 3, haut + 3).setSize(largeurBouton - 6, hauteurBouton - 8);
+        zone.setSize(largeurBouton, hauteurBouton)
+          .setPosition(bord + largeurBouton / 2, haut + hauteurBouton / 2);
+        etiquette.setPosition(zone.x, zone.y - 1);
+      });
+    }
   };
 
   placer(scene.scale);
   scene.scale.on('resize', placer);
-  scene.events.once('shutdown', () => scene.scale.off('resize', placer));
+  scene.events.once('shutdown', () => {
+    scene.scale.off('resize', placer);
+    scene.input.off('pointerupoutside', relacherTout);
+    scene.input.off('gameout', relacherTout);
+    canvas.removeEventListener('touchcancel', relacherTout, true);
+    canvas.removeEventListener('pointercancel', relacherTout, true);
+  });
 
   return (nouveauMessage, libelles) => {
     texte.setText(nouveauMessage);

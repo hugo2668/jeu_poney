@@ -10,21 +10,24 @@ const BATIMENTS = [
     cle: 'chateau', fichier: 'assets/batiments/chateau.png',
     x: 200, y: 188, largeur: 156, cadre: [102, 10, 1052, 1236], porte: 0.5,
     profondeurSolide: 27, decalagePorte: 0, rayonPorte: 18,
-    libelle: 'Examiner la porte', message: 'Château de Perpigrand.'
+    action: 'chateau', libelle: 'Parler au gardien'
   },
   {
     cle: 'aerodrome', fichier: 'assets/aerodrome.png',
     x: 344, y: 188, largeur: 112, cadre: [35, 180, 1186, 880], porte: 0.5,
+    enseigne: { texte: 'Aérodrome', x: 0.5, y: 0.64, bois: '#285454', liseret: '#a9d2b3' },
     action: 'aerodrome', libelle: 'Voir les départs'
   },
   {
     cle: 'maison_rose', fichier: 'assets/batiments/maison_rose.png',
     x: 82, y: 315, largeur: 100, cadre: [192, 225, 869, 851], porte: 0.5,
+    enseigne: { texte: 'Lemoineau Boulangerie', x: 0.5, y: 0.51, bois: '#704854', liseret: '#e6ad83' },
     action: 'boulangerie', libelle: 'Entrer dans la boulangerie'
   },
   {
     cle: 'magasin', fichier: 'assets/batiments/magasin_vetements.png',
     x: 318, y: 315, largeur: 108, cadre: [52, 70, 1150, 1118], porte: 0.27,
+    enseigne: { texte: 'Zebra', x: 0.66, y: 0.58, bois: '#643950', liseret: '#e6a4c0' },
     action: 'zebra', libelle: 'Entrer chez Zebra'
   },
   {
@@ -79,7 +82,7 @@ const ZONES_SOLIDES = BATIMENTS.map(zoneSolide);
 
 // Vrai si Blizzard, placé en (px, py), aurait les pieds dans un obstacle
 function estBloque(px, py) {
-  return piedsDansRiviere(px, py) || ZONES_SOLIDES.some((z) => {
+  return piedsDansMer(px, py) || piedsDansRiviere(px, py) || ZONES_SOLIDES.some((z) => {
     return px + PIEDS.demiLargeur > z.gauche * ECHELLE &&
       px - PIEDS.demiLargeur < z.droite * ECHELLE &&
       py + PIEDS.bas > z.haut * ECHELLE &&
@@ -92,6 +95,21 @@ function chargerBatiments(scene) {
   BATIMENTS.forEach((b) => {
     if (!scene.textures.exists(b.cle)) scene.load.image(b.cle + '_source', b.fichier);
   });
+}
+
+function dessinerPlaqueVillage(ctx, cx, cy, { texte, bois, liseret }, taille = 17) {
+  ctx.font = `bold ${taille}px Arial`;
+  const largeur = Math.ceil(ctx.measureText(texte).width) + 20;
+  const hauteur = taille + 10;
+  const x = Math.round(cx - largeur / 2), y = Math.round(cy - hauteur / 2);
+  rect(ctx, '#392b38', x + 2, y + 2, largeur - 4, hauteur + 2);
+  rect(ctx, '#392b38', x, y + 2, largeur, hauteur - 4);
+  rect(ctx, liseret, x + 2, y, largeur - 4, hauteur - 2);
+  rect(ctx, bois, x + 4, y + 2, largeur - 8, hauteur - 6);
+  ctx.fillStyle = '#fff4da';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(texte, Math.round(cx), Math.round(cy - 1));
 }
 
 // Découpe le vide et réduit l'image à sa taille exacte dans le jeu
@@ -109,7 +127,9 @@ function preparerImage(scene, b) {
   const largeur = Math.round(b.largeur * ECHELLE);
   const hauteur = Math.round(hauteurBatiment(b) * ECHELLE);
   const image = scene.textures.createCanvas(b.cle, largeur, hauteur);
-  image.getContext().drawImage(moitie, 0, 0, largeur, hauteur);
+  const ctx = image.getContext();
+  ctx.drawImage(moitie, 0, 0, largeur, hauteur);
+  if (b.enseigne) dessinerPlaqueVillage(ctx, b.enseigne.x * largeur, b.enseigne.y * hauteur, b.enseigne);
   image.refresh();
   scene.textures.remove(b.cle + '_source'); // libère de la mémoire
 }

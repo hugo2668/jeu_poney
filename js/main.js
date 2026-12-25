@@ -22,9 +22,10 @@ const config = {
       jeu.events.once('destroy', () => observateur.disconnect());
     }
   },
-  scene: [SceneTitre, SceneMonde, SceneFiche, ScenePause, SceneObjectif,
-    SceneCessna, SceneBoulangerie, SceneSandwich, SceneZebra, SceneDialogueZebra,
-    SceneParis, SceneDialogueParis, SceneVolParis] // la 1re démarre
+  scene: [SceneTitre, SceneMonde, SceneChateau, SceneFiche, ScenePause, SceneObjectif,
+    SceneCessna, ScenePenalty, SceneBoulangerie, SceneSandwich, SceneZebra, SceneDialogueZebra,
+    SceneParis, SceneDialogueParis, SceneVolParis, SceneDialoguePerpigrand, SceneStatue, SceneChasseLapin, SceneTresorPlage,
+    SceneChichis] // la 1re démarre
 };
 
 new Phaser.Game(config);

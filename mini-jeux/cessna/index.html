@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
-  <title>jeu_poney</title>
+  <title>Vol en Cessna</title>
 </head>
 <body>
   <canvas id="jeu"></canvas>
@@ -31,25 +31,25 @@
   </div>
 
   <div id="ecran-accueil" class="ecran">
-    <h1>Cessna Party</h1>
-    <p id="intro-cessna" class="cache"></p>
-    <p>Glisse ton doigt n'importe où pour piloter.</p>
+    <section class="panneau-depart" aria-labelledby="titre-cessna">
+    <h1 id="titre-cessna">Vol en Cessna</h1>
+    <p id="intro-cessna"></p>
     <div class="legende">
-      <h2>À collecter</h2>
       <div class="rangee">
-        <figure><canvas data-objet="cigarette"></canvas><figcaption>Cigarette<br><b>+10</b></figcaption></figure>
-        <figure><canvas data-objet="vape"></canvas><figcaption>Vape JNR<br><b>+20</b></figcaption></figure>
-        <figure><canvas data-objet="biere"></canvas><figcaption>Bière<br><b>+30</b></figcaption></figure>
-      </div>
-      <h2>À éviter (3 vies)</h2>
-      <div class="rangee">
-        <figure><canvas data-objet="salade"></canvas><figcaption>Salade</figcaption></figure>
+        <figure><canvas data-objet="cigarette"></canvas><figcaption>Cigarette<br><b>+10 pts</b></figcaption></figure>
+        <figure><canvas data-objet="vape"></canvas><figcaption>Vape JNR<br><b>+20 pts</b></figcaption></figure>
+        <figure><canvas data-objet="biere"></canvas><figcaption>Bière<br><b>+30 pts</b></figcaption></figure>
       </div>
     </div>
-    <div class="choix-depart">
+    <div class="consignes-depart">
+      <canvas data-objet="salade" aria-hidden="true"></canvas>
+      <p>Glisse ton doigt pour piloter. Évite les salades et tiens <span id="duree-vol"></span> avec <span id="vies-depart"></span>.</p>
+    </div>
+    <div class="choix-cessna">
       <button id="btn-jouer" class="principal">Décoller</button>
-      <button id="btn-retour-intro" class="principal secondaire cache">Retour</button>
+      <button id="btn-retour-intro" class="principal cache">Retour</button>
     </div>
+    </section>
   </div>
 
   <div id="ecran-pause" class="ecran cache">
@@ -59,19 +59,25 @@
 
   <div id="ecran-fin" class="ecran cache">
     <h1 id="titre-fin">Crash !</h1>
-    <section id="decouverte" class="cache" aria-labelledby="element-trouve">
-      <p>Élément clé trouvé</p>
-      <h2 id="element-trouve"></h2>
-      <blockquote id="replique-decouverte"></blockquote>
+    <section id="decouverte" class="cache" aria-label="Récit du vol réussi">
+      <div id="nouvel-indice" class="cache">
+        <p>Élément clé trouvé</p>
+        <h2 id="element-trouve"></h2>
+      </div>
+      <p id="replique-decouverte"></p>
     </section>
     <p class="grand" id="score-final"></p>
     <p id="detail-final"></p>
     <p id="record-final"></p>
-    <button id="btn-rejouer" class="principal">Rejouer</button>
-    <button id="btn-retour" class="principal cache">Retour à l’aérodrome</button>
+    <div class="choix-cessna">
+      <button id="btn-rejouer" class="principal">Rejouer</button>
+      <button id="btn-retour" class="principal cache">Retour à l’aérodrome</button>
+    </div>
   </div>
 
   <script src="../../js/donnees/quetes.js"></script>
+  <script src="../../js/lieux/motifs-dores.js"></script>
+  <script src="../../js/lieux/vol-cessna.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

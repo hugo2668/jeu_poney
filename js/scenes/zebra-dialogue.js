@@ -14,15 +14,15 @@ class SceneDialogueZebra extends Phaser.Scene {
     let titre = 'Zebra';
     let message;
 
-    if (mode === 'entree') {
-      message = QUETE_ZEBRA.introduction;
-      boutons.unshift({ libelle: 'Entrer', action: () => {
+    if (auVillage) {
+      message = mode === 'entree' ? QUETE_ZEBRA.introduction : QUETE_ZEBRA.dejaRecuperes;
+      boutons.unshift({ libelle: mode === 'entree' ? 'Entrer' : 'Rejouer', action: () => {
+        audioJeu.jouerBruitages('porteOuvre');
         this.scene.start('zebra');
       } });
-    } else if (mode === 'possede') {
-      message = QUETE_ZEBRA.dejaRecuperee;
-    } else if (mode === 'echec') {
-      message = QUETE_ZEBRA.interpellation;
+    } else if (mode === 'echec' || mode === 'portiques') {
+      if (mode === 'portiques') audioJeu.jouerBruitages('erreur');
+      message = mode === 'portiques' ? QUETE_ZEBRA.portiques : QUETE_ZEBRA.interpellation;
       boutons.unshift({ libelle: 'Réessayer', action: () => {
         this.scene.stop('zebra');
         this.scene.start('zebra');

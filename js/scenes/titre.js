@@ -1,32 +1,29 @@
 // Écran titre : l'image d'accueil, « Jouer » et « Continuer »
 
-// Centres des cadres violets dans le repère de l’illustration d’accueil.
-const CADRE_JOUER = { x: 470, y: 662, largeur: 440, hauteur: 120 };
-const CADRE_CONTINUER = { x: 470, y: 790, largeur: 360, hauteur: 90 };
-
 class SceneTitre extends Phaser.Scene {
   constructor() {
     super('titre');
   }
 
   preload() {
-    this.load.image('titre', 'assets/titre-jeu-poney.jpg');
+    audioJeu.chargerBruitages(this);
+    this.load.image('titre', 'assets/accueil-carlaland.png');
   }
 
   create() {
+    audioJeu.choisirMusique(null);
     const L = this.scale.width;
     const H = this.scale.height;
 
-    // L'image remplit tout l'écran (les bords peuvent être un peu coupés)
-    this.textures.get('titre').setFilter(Phaser.Textures.FilterMode.LINEAR); // image lisse
+    // L'illustration tient en entier dans l'écran, avec ses proportions d'origine.
+    this.cameras.main.setBackgroundColor('#2b1b4a');
+    this.textures.get('titre').setFilter(Phaser.Textures.FilterMode.LINEAR);
     const fond = this.add.image(L / 2, H / 2, 'titre');
-    const taille = Math.max(L / fond.width, H / fond.height);
+    const taille = Math.min(L / fond.width, H / fond.height);
     fond.setScale(taille);
-    this.add.text(L / 2, H / 2 + (342 - fond.height / 2) * taille, document.title, {
-      fontFamily: 'Georgia', fontStyle: 'bold',
-      fontSize: Math.round(Math.min(116 * taille, L * 0.145)) + 'px',
-      color: '#ffe5a4', stroke: '#38164c', strokeThickness: Math.max(3, 10 * taille)
-    }).setOrigin(0.5);
+    const largeur = Math.floor(Math.min(198, fond.displayWidth * 0.58));
+    const hauteur = Math.floor(Math.min(48, fond.displayHeight * 0.079));
+    const corps = Math.floor(Math.min(19, hauteur * 0.44, largeur / 8.8));
 
     const sauvegarde = lireSauvegarde();
     let confirme = false; // « Jouer » touché une première fois
@@ -35,48 +32,63 @@ class SceneTitre extends Phaser.Scene {
     const demarrer = (continuer) => {
       if (parti) return;
       parti = true;
+      audioJeu.demarrer(this.sound);
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete',
         () => this.scene.start('monde', { continuer, introduction: !continuer }));
     };
 
-    // Écrit un texte dans un cadre et renvoie le texte et sa zone tactile
-    const bouton = (cadre, mot, corps) => {
-      const x = L / 2 + (cadre.x - fond.width / 2) * taille;
-      const y = H / 2 + (cadre.y - fond.height / 2) * taille;
+    const bouton = (fractionHauteur, mot, action) => {
+      const x = fond.x;
+      const y = fond.y + (fractionHauteur - 0.5) * fond.displayHeight;
+      const gauche = Math.round(x - largeur / 2);
+      const haut = Math.round(y - hauteur / 2);
+      const cadre = this.add.graphics().setAlpha(action ? 1 : 0.4);
+      cadre.fillStyle(0x2b1745)
+        .fillRect(gauche + 3, haut, largeur - 6, hauteur)
+        .fillRect(gauche, haut + 3, largeur, hauteur - 6);
+      cadre.fillStyle(0x604182).fillRect(gauche + 3, haut + 3, largeur - 6, hauteur - 7);
+      cadre.fillStyle(0x9571b7).fillRect(gauche + 5, haut + 4, largeur - 10, 2);
       const texte = this.add.text(x, y, mot, {
-        fontFamily: 'Georgia', fontSize: Math.round(corps * taille) + 'px', fontStyle: 'bold',
-        color: '#ffe3a3', stroke: '#3b0a5e', strokeThickness: 8 * taille
+        fontFamily: 'Arial', fontSize: `${corps}px`, fontStyle: 'bold', color: '#fff3e4'
       }).setOrigin(0.5);
-      const zone = this.add.zone(x, y, cadre.largeur * taille, cadre.hauteur * taille)
-        .setInteractive();
-      return { texte, zone };
+      if (!action) {
+        texte.setAlpha(0.4);
+        return;
+      }
+      const zone = this.add.zone(x, y, largeur, hauteur).setInteractive();
+      let doigt;
+      const relacher = () => {
+        doigt = undefined;
+        texte.setScale(1);
+      };
+      zone.on('pointerdown', (p) => {
+        doigt = p.id;
+        texte.setScale(0.96);
+      });
+      zone.on('pointerout', (p) => { if (p.id === doigt) relacher(); });
+      zone.on('pointerup', (p) => {
+        if (p.id !== doigt) return;
+        relacher();
+        audioJeu.jouerClic();
+        action(texte);
+      });
+      this.game.canvas.addEventListener('touchcancel', relacher, true);
+      this.events.once('shutdown', () => this.game.canvas.removeEventListener('touchcancel', relacher, true));
     };
 
     // Jouer : nouvelle partie
-    const jouer = bouton(CADRE_JOUER, 'Jouer', 70);
-    jouer.zone.on('pointerup', () => {
+    bouton(0.265, 'Jouer', (texte) => {
       if (sauvegarde && !confirme) {
         confirme = true;
-        jouer.texte.setText('Recommencer ?').setFontSize(Math.round(48 * taille));
+        texte.setText('Recommencer ?');
         return;
       }
       demarrer(false);
     });
 
     // Continuer : grisé tant qu'il n'y a pas de sauvegarde
-    const continuer = bouton(CADRE_CONTINUER, 'Continuer', 52);
-    if (sauvegarde) {
-      continuer.zone.on('pointerup', () => demarrer(true));
-    } else {
-      continuer.texte.setAlpha(0.4);
-    }
-
-    // Le bouton conseillé « respire »
-    this.tweens.add({
-      targets: sauvegarde ? continuer.texte : jouer.texte,
-      scale: 1.08, duration: 700, yoyo: true, repeat: -1
-    });
+    bouton(0.35, 'Continuer', sauvegarde ? () => demarrer(true) : null);
 
     // Si la taille de l'écran change, on redessine l'écran titre
     const redessiner = () => this.scene.restart();

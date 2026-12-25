@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#25172d">
+  <link rel="icon" href="../../assets/blizzard.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Pénaltys · Carlaland</title>
+</head>
+<body>
+  <main class="mini-jeu">
+    <header class="tableau">
+      <div class="entete">
+        <h1>Pénaltys</h1>
+        <p id="tentative">Tir 1 sur 6</p>
+        <button class="retour-village" type="button" hidden>Retour au village</button>
+      </div>
+      <div class="score" aria-label="Score">
+        <span class="nom">Blizzard Belliqueux</span>
+        <strong id="score">0 – 0</strong>
+        <span class="nom">Désiré Doué</span>
+      </div>
+    </header>
+
+    <div id="terrain">
+      <p id="annonce" role="status">Chargement du terrain…</p>
+    </div>
+
+    <footer class="commandes">
+      <p id="role">BB tire</p>
+      <div id="aide-tir">Glisse du ballon vers le but, puis relâche.</div>
+      <div id="aide-garde" hidden>
+        <p id="consigne-garde">Sans appui, BB reste au centre.</p>
+        <div class="fleches">
+          <button id="gauche" type="button" aria-label="Sauter à gauche">←</button>
+          <button id="droite" type="button" aria-label="Sauter à droite">→</button>
+        </div>
+      </div>
+    </footer>
+
+    <section id="fin" class="fin" aria-labelledby="resultat-final" hidden>
+      <div class="bilan">
+        <h2 id="resultat-final"></h2>
+        <p id="score-final"></p>
+        <div id="recompense" hidden>
+          <img src="assets/coupe-or.png" alt="" width="48" height="48">
+          <p>Tu as gagné la coupe en or !</p>
+        </div>
+        <button id="rejouer" type="button">Rejouer</button>
+        <button class="retour-village" type="button" hidden>Retour au village</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

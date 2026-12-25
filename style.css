@@ -13,6 +13,7 @@ body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Sur ordinateur, le jeu reste étroit comme un téléphone */
@@ -30,7 +31,7 @@ body {
   margin: 0 auto;
 }
 
-.vol-cessna {
+.vol-cessna, .mini-jeu-penalty {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -39,6 +40,187 @@ body {
   border: solid #4aa8e8;
   border-width: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.mini-jeu-penalty { border-color: #25172d; }
+
+.enigme {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #291b3e9c;
+  color: #34273f;
+  font: 16px/1.35 Arial, sans-serif;
+}
+
+.enigme-panneau {
+  box-sizing: border-box;
+  width: min(100%, 364px);
+  margin: auto;
+  padding: 16px;
+  border: 4px solid #442956;
+  border-radius: 4px;
+  background: #fff5dc;
+  box-shadow: inset 0 0 0 4px #cfabdc, 5px 7px #2416328c;
+}
+
+.enigme-panneau h2 {
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 2px solid #deac80;
+  color: #442956;
+  font: bold 25px Georgia, serif;
+}
+
+.enigme-texte {
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+
+.enigme-panneau label {
+  display: block;
+  font-weight: bold;
+}
+
+.enigme-panneau input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border: 2px solid #8e5bd1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+
+#erreur-enigme {
+  margin: 5px 0;
+  color: #94304b;
+}
+
+.enigme-boutons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.enigme-boutons button {
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 3px solid #442956;
+  background: #f0dff3;
+  color: inherit;
+  font: bold 16px Arial, sans-serif;
+  touch-action: manipulation;
+}
+
+.enigme-boutons button:active {
+  background: #e1c7eb;
+}
+
+.enigme-boutons button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.reglages-audio {
+  position: absolute;
+  z-index: 1;
+}
+
+.reglages-audio .enigme-panneau {
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px,
+    100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px),
+    0 calc(100% - 4px), 0 4px, 4px 4px);
+}
+
+.reglages-audio .volume-audio {
+  margin-top: 8px;
+}
+
+.volume-audio output {
+  float: right;
+}
+
+.reglages-audio .volume-audio input {
+  margin: 0;
+  padding: 0;
+  accent-color: #604182;
+}
+
+.reglages-audio .coupure-audio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.reglages-audio .coupure-audio input {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+  accent-color: #604182;
+}
+
+.reglages-audio .enigme-boutons {
+  grid-template-columns: 1fr;
+}
+
+.generique {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #120d19;
+  color: #fff3e4;
+  text-align: center;
+  font: 16px/1.4 Arial, sans-serif;
+}
+
+.generique video {
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.generique-commandes {
+  grid-row: 2;
+  padding: 10px 12px 14px;
+}
+
+.generique-commandes p {
+  max-width: 38ch;
+  margin: 0 auto 12px;
+}
+
+.generique-commandes button {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 2px solid #9571b7;
+  border-radius: 5px;
+  background: #604182;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  touch-action: manipulation;
 }
 
 #tourner {

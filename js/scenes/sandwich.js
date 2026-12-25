@@ -6,31 +6,70 @@ class SceneSandwich extends Phaser.Scene {
   create({ etape = 'dialogue' } = {}) {
     const quete = QUETE_BOULANGERIE;
     const monde = this.scene.get('monde');
+    const boutique = this.scene.get('boulangerie');
     const fermer = () => {
       this.scene.resume('boulangerie');
       this.scene.stop();
     };
 
-    if (etape === 'reussi' || monde.sandwichPret) {
+    if (etape === 'reussi') {
       creerPanneau(this, {
-        titre: etape === 'reussi' ? quete.objectif : 'Madame Lemoineau',
-        message: etape === 'reussi' ? quete.validation : quete.dejaPret,
+        titre: quete.objectif,
+        message: quete.validation,
         boutons: [{ libelle: 'Retour', action: fermer }]
       });
       return;
     }
 
-    creerPanneau(this, {
-      titre: 'Madame Lemoineau',
-      message: quete.introduction,
-      boutons: [
-        { libelle: 'Préparer le sandwich', action: () => {
-          const boutique = this.scene.get('boulangerie');
-          boutique.scene.restart({ cuisine: true, retour: { ...boutique.position } });
-          this.scene.stop();
-        } },
-        { libelle: 'Plus tard', action: fermer }
-      ]
-    });
+    if (monde.sandwichPret) {
+      boutique.afficherDialogue(quete.dejaPret);
+      creerPanneau(this, {
+        boutonsEnBas: true,
+        appuiComplet: true,
+        boutons: [{ libelle: 'Retour', action: fermer }]
+      });
+      return;
+    }
+
+    if (etape !== 'replique' && !monde.accueilLemoineauVu) {
+      const repondre = () => {
+        monde.accueilLemoineauVu = true;
+        monde.sauver(true);
+        this.scene.restart({ etape: 'replique' });
+      };
+      creerPanneau(this, {
+        titre: 'Madame Lemoineau',
+        boutons: quete.choixAccueil.map((libelle, index) => ({
+          libelle,
+          action: () => {
+            if (index === 1) audioJeu.jouerBruitages('hennissement');
+            repondre();
+          }
+        })),
+        appuiComplet: true
+      });
+      return;
+    }
+
+    const annoncerCommande = () => {
+      boutique.afficherDialogue(quete.introduction);
+      creerPanneau(this, {
+        boutonsEnBas: true,
+        appuiComplet: true,
+        boutons: [
+          { libelle: 'Préparer le sandwich', action: () => {
+            boutique.scene.restart({ cuisine: true, retour: { ...boutique.position } });
+            this.scene.stop();
+          } },
+          { libelle: 'Plus tard', action: fermer }
+        ]
+      });
+    };
+    if (etape === 'replique') {
+      boutique.afficherDialogue(quete.reponseAccueil);
+      this.time.delayedCall(2000, annoncerCommande);
+    } else {
+      annoncerCommande();
+    }
   }
 }

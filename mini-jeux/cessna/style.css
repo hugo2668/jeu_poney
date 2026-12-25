@@ -66,14 +66,51 @@ p { font-size: 16px; line-height: 1.4; }
 figure { width: 88px; font-size: 13px; }
 figure canvas { width: 64px; height: 64px; }
 
-.avec-introduction { gap: 8px; }
-.avec-introduction figure canvas { width: 44px; height: 44px; }
-#intro-cessna { max-width: 36ch; }
-.choix-depart { display: flex; gap: 10px; }
-.avec-introduction .choix-depart button { padding: 12px 20px; }
+#ecran-accueil {
+  background: #291b3e7a;
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+}
+.panneau-depart {
+  width: min(100%, 364px);
+  flex-shrink: 0;
+  padding: clamp(12px, 4vw, 20px);
+  border: 4px solid #442956;
+  background: #fff5dc;
+  color: #34273f;
+  box-shadow: inset 0 0 0 4px #cfabdc, 5px 7px #2416328c;
+  font-family: Arial, sans-serif;
+}
+.panneau-depart h1 {
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #deac80;
+  color: #442956;
+  font: bold clamp(25px, 7vw, 30px)/1.15 Georgia, serif;
+}
+#intro-cessna { white-space: pre-line; text-align: left; font-size: 15px; line-height: 1.3; }
+.panneau-depart .rangee { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.panneau-depart figure { width: auto; padding: 4px 1px 5px; border: 2px solid #deac80; background: #f9e9cb; }
+.panneau-depart canvas { width: 42px; height: 42px; image-rendering: pixelated; }
+.consignes-depart { display: flex; align-items: center; gap: 8px; margin: 9px 0; }
+.consignes-depart canvas { flex: 0 0 42px; }
+.consignes-depart p { font-size: 13px; text-align: left; }
+.choix-cessna { display: flex; gap: 8px; }
+.choix-cessna .principal {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px;
+  margin: 0;
+  border: 3px solid #442956;
+  border-radius: 0;
+  background: #f0dff3;
+  color: #34273f;
+  font: bold 16px Arial, sans-serif;
+  box-shadow: inset 0 -4px #cfabdc;
+}
+.choix-cessna .principal:active { background: #e6c9ef; }
 
 #ecran-fin { gap: 10px; }
-#ecran-fin .principal { min-height: 44px; margin-top: 0; padding: 12px 20px; }
+#ecran-fin .choix-cessna { width: min(100%, 320px); }
 
 #decouverte {
   max-width: 360px;
@@ -89,7 +126,18 @@ figure canvas { width: 64px; height: 64px; }
   letter-spacing: normal;
   opacity: 1;
 }
-#decouverte blockquote { line-height: 1.4; }
+#replique-decouverte { white-space: pre-line; }
+
+@media (max-height: 650px) {
+  #ecran-fin {
+    gap: 8px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  #ecran-fin h1 { font-size: 32px; }
+  #ecran-fin .grand { font-size: 36px; line-height: 1.15; }
+  #decouverte { padding: 10px 12px; }
+  #decouverte p { font-size: 15px; line-height: 1.3; }
+}
 
 .principal {
   margin-top: 10px;
@@ -100,6 +148,6 @@ figure canvas { width: 64px; height: 64px; }
   font-size: 20px; font-weight: 800;
   flex-shrink: 0;
 }
-.secondaire { background: #f3f6fc; }
 .principal:active { transform: scale(.96); }
+.principal:focus:not(:focus-visible) { outline: none; }
 .principal:disabled { opacity: .4; }

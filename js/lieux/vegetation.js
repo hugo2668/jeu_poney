@@ -9,6 +9,7 @@ const TYPES_DECOR = {
   arbre_fleuri: { zone: [655, 458, 188, 174], largeur: 62, solide: [0.3, 12] },
   pommier: { zone: [863, 456, 174, 176], largeur: 58, solide: [0.3, 12] },
   sapin: { zone: [1051, 452, 154, 181], largeur: 46, solide: [0.3, 10] },
+  arbre_pin_maritime: { zone: [374, 4, 317, 307], largeur: 52, source: 'foret-plage' },
   buisson_vert: { zone: [966, 343, 97, 83], largeur: 24, solide: [0.8, 8] },
   buisson_rose: { zone: [1081, 338, 104, 90], largeur: 26, solide: [0.8, 8] },
   buisson_violet: { zone: [1200, 338, 108, 91], largeur: 26, solide: [0.8, 8] },
@@ -77,7 +78,7 @@ function preparerDecor(scene, nom) {
   const cle = 'decor_' + nom;
   if (scene.textures.exists(cle)) return cle;
   const type = TYPES_DECOR[nom];
-  const planche = scene.textures.get('planche').getSourceImage();
+  const planche = scene.textures.get(type.source || 'planche').getSourceImage();
   const [x, y, l, h] = type.zone;
 
   let morceau;
@@ -88,6 +89,13 @@ function preparerDecor(scene, nom) {
     morceau.width = l;
     morceau.height = h;
     morceau.getContext('2d').drawImage(planche, x, y, l, h, 0, 0, l, h);
+    if (nom === 'arbre_pin_maritime') {
+      // Écarte les fragments des deux pins voisins sous la cime.
+      const ctx = morceau.getContext('2d');
+      ctx.clearRect(0, 150, 23, h - 150);
+      ctx.clearRect(l - 17, 105, 17, h - 105);
+      ctx.clearRect(269, 200, l - 269, h - 200);
+    }
     nettoyer(morceau);
   }
 
@@ -102,12 +110,19 @@ function preparerDecor(scene, nom) {
 
 // Pose les décors à la profondeur de leur base et laisse les fleurs au sol.
 function poserDecors(scene) {
+  const plantes = [];
   DECORS.forEach((d) => {
     const type = TYPES_DECOR[d.type];
     const cle = preparerDecor(scene, d.type);
     const image = scene.add.image(d.x * ECHELLE, d.y * ECHELLE, cle).setOrigin(0.5, 1);
     if (d.largeur) image.setScale(d.largeur / type.largeur);
     image.setDepth(type.fleur ? 0.5 : profondeurAuSol(image.y));
+    const feuillage = /^(arbre_|buisson_)|^pommier$/.test(d.type);
+    if (type.fleur || feuillage) {
+      const arbre = d.type.startsWith('arbre_') || d.type === 'pommier';
+      plantes.push({ image, cle, fleur: type.fleur, arbre });
+    }
   });
   if (scene.textures.exists('planche')) scene.textures.remove('planche');
+  return plantes;
 }

@@ -19,7 +19,7 @@ function chargerTerrain(scene) {
 // Prépare l'image du terrain, une seule fois
 function creerTerrain(scene) {
   if (scene.textures.exists('terrain')) return;
-  const image = scene.textures.createCanvas('terrain', CARTE_L * ECHELLE, CARTE_H * ECHELLE);
+  const image = scene.textures.createCanvas('terrain', (CARTE_L + CARTE_OUEST) * ECHELLE, (CARTE_H + MARGE_STATUE_SUD) * ECHELLE);
   dessinerTerrain(image.getContext(), scene.textures.get('planche').getSourceImage());
   image.refresh();
 }
@@ -102,8 +102,8 @@ function mesurerChemins(L, H) {
   CHEMINS.forEach((points) => {
     let parcouru = 0;
     for (let n = 1; n < points.length; n++) {
-      const [ax, ay] = points[n - 1].map((v) => v * ECHELLE);
-      const [bx, by] = points[n].map((v) => v * ECHELLE);
+      const [ax, ay] = [(points[n - 1][0] + CARTE_OUEST) * ECHELLE, points[n - 1][1] * ECHELLE];
+      const [bx, by] = [(points[n][0] + CARTE_OUEST) * ECHELLE, points[n][1] * ECHELLE];
       const longueur = Math.hypot(bx - ax, by - ay);
       const ux = (bx - ax) / longueur;
       const uy = (by - ay) / longueur;
@@ -129,7 +129,7 @@ function mesurerChemins(L, H) {
   });
 
   // La place centrale (une ellipse)
-  const [cx, cy, rx, ry] = PLACE.map((v) => v * ECHELLE);
+  const [cx, cy, rx, ry] = PLACE.map((v, i) => (v + (i === 0 ? CARTE_OUEST : 0)) * ECHELLE);
   for (let y = Math.floor(cy - ry - 16); y < cy + ry + 16; y++) {
     for (let x = Math.floor(cx - rx - 16); x < cx + rx + 16; x++) {
       const k = Math.hypot((x - cx) / rx, (y - cy) / ry);
@@ -143,9 +143,36 @@ function mesurerChemins(L, H) {
   return { dist, long };
 }
 
+function piedsSurPlaceVillage(piedX, piedY) {
+  const [cx, cy, rx, ry] = PLACE;
+  return Math.hypot((piedX / ECHELLE - cx) / rx, ((piedY + PIEDS.bas) / ECHELLE - cy) / ry) <= 1;
+}
+
+function surfaceSabotsVillage(piedX, piedY) {
+  const x = piedX / ECHELLE;
+  const y = (piedY + PIEDS.bas) / ECHELLE;
+  if (x >= PONT.gauche && x < PONT.droite && y >= PONT.y && y < PONT.y + PONT.hauteur) {
+    return 'interieur'; // Repli pour le tablier en bois.
+  }
+  if (piedsSurPlaceVillage(piedX, piedY)) return 'terre';
+
+  for (const chemin of CHEMINS) {
+    for (let i = 1; i < chemin.length; i++) {
+      const [ax, ay] = chemin[i - 1];
+      const [bx, by] = chemin[i];
+      const dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= DEMI_CHEMIN / ECHELLE) return 'terre';
+    }
+  }
+  return 'herbe';
+}
+
 function dessinerTerrain(ctx, planche) {
-  const L = CARTE_L * ECHELLE;
-  const H = CARTE_H * ECHELLE;
+  const L = ctx.canvas.width;
+  const ouest = CARTE_OUEST * ECHELLE;
+  // L'herbe se prolonge sous le cadrage de la statue, au-delà de la zone jouable.
+  const H = ctx.canvas.height;
 
   // 1. L'herbe : des morceaux fondus les uns dans les autres
   ctx.fillStyle = '#94bb51';
@@ -156,16 +183,21 @@ function dessinerTerrain(ctx, planche) {
     graine = (graine * 16807) % 2147483647;
     return graine % max;
   };
-  for (let y = CIEL * ECHELLE - 30; y < H; y += 60) {
-    for (let x = -30; x < L; x += 60) {
-      const morceau = herbes[CHOIX_HERBE[hasard(CHOIX_HERBE.length)]];
-      ctx.save();
-      ctx.translate(x + hasard(24) - 12 + morceau.width / 2, y + hasard(24) - 12);
-      if (hasard(2)) ctx.scale(-1, 1); // un sur deux en miroir
-      ctx.drawImage(morceau, -morceau.width / 2, 0);
-      ctx.restore();
+  const parsemerHerbe = (gauche, droite) => {
+    for (let y = CIEL * ECHELLE - 30; y < H; y += 60) {
+      for (let x = gauche; x < droite; x += 60) {
+        const morceau = herbes[CHOIX_HERBE[hasard(CHOIX_HERBE.length)]];
+        ctx.save();
+        ctx.translate(x + hasard(24) - 12 + morceau.width / 2, y + hasard(24) - 12);
+        if (hasard(2)) ctx.scale(-1, 1); // un sur deux en miroir
+        ctx.drawImage(morceau, -morceau.width / 2, 0);
+        ctx.restore();
+      }
     }
-  }
+  };
+  parsemerHerbe(ouest - Math.ceil(ouest / 60) * 60 - 30, ouest - 30);
+  graine = 11;
+  parsemerHerbe(ouest - 30, L);
 
   // 2. Les chemins et la place, pixel par pixel
   const T = 512;
@@ -174,7 +206,7 @@ function dessinerTerrain(ctx, planche) {
   const { dist, long } = mesurerChemins(L, H);
   const image = ctx.getImageData(0, 0, L, H);
   const px = image.data;
-  const [cx, cy, rx, ry] = PLACE.map((v) => v * ECHELLE);
+  const [cx, cy, rx, ry] = PLACE.map((v, i) => (v + (i === 0 ? CARTE_OUEST : 0)) * ECHELLE);
   const entre0et1 = (v) => Math.max(0, Math.min(1, v));
 
   for (let i = 0; i < L * H; i++) {
@@ -186,11 +218,11 @@ function dessinerTerrain(ctx, planche) {
     const ligne = Math.max(0, Math.min(bande.hauteur - 1, Math.round(BORD_TERRE - d)));
     const colonne = Math.floor(((long[i] % bande.largeur) + bande.largeur) % bande.largeur);
     const b = (ligne * bande.largeur + colonne) * 3;
-    const s = ((y % T) * T + (x % T)) * 4;
+    const s = ((y % T) * T + ((x - ouest) % T + T) % T) * 4;
     const surHerbe = entre0et1((13 - d) / 5);   // fondu côté herbe
     const dansTerre = entre0et1((-10 - d) / 6); // fondu côté terre
 
-    // Anneau discret autour de la statue
+    // Assombrit le bord de la place centrale.
     const k = Math.hypot((x - cx) / rx, (y - cy) / ry);
     const ombre = k > 0.64 && k < 0.7 ? 0.95 : 1;
 

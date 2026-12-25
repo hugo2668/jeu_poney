@@ -4,22 +4,39 @@ const REGLAGES_RENCONTRES = { distanceMin: 1000, distanceMax: 1900, distanceNouv
 const PERSONNAGES_RENCONTRES = [
   {
     cle: 'boucle-doree', fichier: 'assets/boucle-doree.png', cadre: [178, 36, 991, 1242], hauteur: 102,
-    nom: 'Boucle Dorée', replique: "Je rêve de pouvoir fumer avec Tagada d'Amour comme tu le fais"
+    nom: 'Boucle Dorée', repliques: ["Je rêve de pouvoir fumer avec Tagada d'Amour comme tu le fais"]
   },
   {
     cle: 'the-weeknd', fichier: 'assets/the-weeknd.png', cadre: [2, 2, 342, 653], hauteur: 110,
-    nom: 'The Weeknd', replique: "Tu sais moi aussi, la célébrité m'a fait perdre mon coeur, alors force à toi poto"
+    nom: 'The Weeknd', repliques: ["Tu sais moi aussi, la célébrité m'a fait perdre mon coeur, alors force à toi poto"]
   },
   {
     cle: 'droide-slayance', fichier: 'assets/droide-slayance.png', cadre: [2, 2, 461, 477], hauteur: 94,
-    nom: 'Le droïde Star Wars', replique: 'Que là Slayance soit avec toi'
+    nom: 'Le droïde Star Wars', repliques: ['Que là Slayance soit avec toi']
+  },
+  // Les cadres des poses de profil suivent la silhouette visible jusqu’aux sabots.
+  {
+    cle: 'etalon-sage-droite-512', fichier: 'assets/personnages/etalon-sage-droite-512.png', cadre: [186, 215, 848, 970], hauteur: 98,
+    nom: 'Étalon Sage', repliques: ["Non, pas plus d'argent de poche. Je prefere Etoile Insouciante de toute facon", 'c’est cela oui']
   },
   {
-    cle: 'etalon-sage-face', fichier: 'assets/personnages/etalon-sage-face.png', cadre: [16, 10, 34, 51], hauteur: 98,
-    nom: 'Étalon Sage', replique: "Non, pas plus d'argent de poche. Je prefere Etoile Insouciante de toute facon"
+    cle: 'tagada-damour-droite-512', fichier: 'assets/personnages/tagada-damour-droite-512.png', cadre: [140, 238, 924, 910], hauteur: 98,
+    nom: 'Tagada d’Amour', repliques: ['Tu me fais trop rire!', 'Dose', 'douuuucement']
   },
   {
-    cle: 'tagada-d-amour-face', fichier: 'assets/personnages/tagada-d-amour-face.png', cadre: [14, 10, 36, 51], hauteur: 98,
-    nom: 'Tagada d’Amour', replique: 'Tu me fais trop rire!'
+    cle: 'bestie', fichier: 'assets/bestie.png', cadre: [2, 2, 434, 592], hauteur: 102,
+    nom: 'Bestie', repliques: ['crève', 'bah voilà on s’est tout dit']
+  },
+  {
+    cle: 'branche-noueuse', fichier: 'assets/branche-noueuse.png', cadre: [2, 2, 417, 613], hauteur: 102,
+    nom: 'Branche Noueuse', repliques: ['à taaaaable']
+  },
+  {
+    cle: 'crapaud-lubrique', fichier: 'assets/crapaud-lubrique.png', cadre: [2, 2, 431, 609], hauteur: 102,
+    nom: 'Crapaud Lubrique', repliques: ['pardon mamoune']
+  },
+  {
+    cle: 'desire-doue', fichier: 'assets/desire-doue.png', cadre: [0, 0, 255, 680], hauteur: 108,
+    nom: 'Désiré Doué', repliques: ['Alors Blizzard, on se fait une séance de pénaltys ?'], invitation: 'penalty'
   }
 ];

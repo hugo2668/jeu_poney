@@ -1,7 +1,12 @@
 // Les jonctions des rues se trouvent au centre des cases libres.
 const PARIS = {
   plan: ['...G...', '.##.##.', '.......', '.#.###.', '...#...', '##...##', '...#...', '.#.#.#.', '...S...'],
-  taille: 48, colonnes: 7, haut: 44, largeur: 336, hauteur: 476,
+  taille: 56, haut: 44,
+  commerces: [
+    { colonne: 1, ligne: 3, action: 'pachamama', libelle: 'Pachamama' },
+    { colonne: 3, ligne: 4, action: 'louisVuitton', libelle: 'Louis Vuitton' },
+    { colonne: 1, ligne: 7, action: 'beerStation', libelle: 'Beer Station' }
+  ],
   parents: [
     { cle: 'tagada-d-amour', nom: 'Tagada d’Amour', vitesse: 83, trajet: [[0, 4], [2, 4], [2, 2], [0, 2]] },
     { cle: 'etalon-sage', nom: 'Étalon Sage', vitesse: 89, trajet: [[4, 6], [6, 6], [6, 8], [4, 8], [4, 4]] }
@@ -9,6 +14,9 @@ const PARIS = {
   prise: { action: 'prendre', libelle: 'Prendre le ticket' },
   sortie: { action: 'sortir', libelle: 'Retour à l’aérodrome' }
 };
+PARIS.colonnes = PARIS.plan[0].length;
+PARIS.largeur = PARIS.colonnes * PARIS.taille;
+PARIS.hauteur = PARIS.haut + PARIS.plan.length * PARIS.taille;
 
 const DIRECTIONS_PARIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 

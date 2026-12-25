@@ -1,5 +1,6 @@
-const IMAGES_ZEBRA = ['boutique', 'echarpe-sequins', 'portant', 'presentoir',
+const IMAGES_ZEBRA = ['boutique', 'gants-crocodile', 'portant', 'presentoir',
   ...['rose', 'teal'].flatMap((couleur) => ['face', 'dos', 'droite'].map((vue) => `vendeuse-${couleur}-${vue}`))];
+const VITESSE_ZEBRA = 500;
 
 class SceneZebra extends Phaser.Scene {
   constructor() {
@@ -11,12 +12,18 @@ class SceneZebra extends Phaser.Scene {
       const cle = `zebra-${image}`;
       if (!this.textures.exists(cle)) this.load.image(cle, `assets/zebra/${cle}.png`);
     }
+    if (!this.cache.audio.exists('zebra-portiques')) {
+      this.load.audio('zebra-portiques', 'assets/zebra/zebra-portiques.wav');
+    }
   }
 
   create() {
+    audioJeu.quitterAmbiancesVillage();
+    audioJeu.choisirMusique('zebra');
     this.cameras.main.setBackgroundColor('#4f304e');
     this.position = { ...ZEBRA.entree };
-    this.echarpePrise = false;
+    this.gantsPris = false;
+    this.antivolRetire = false;
     this.alerte = 0;
     this.transition = false;
 
@@ -29,12 +36,19 @@ class SceneZebra extends Phaser.Scene {
       this.poserImage(portant, 'portant', 1.07);
       return empriseZebra(portant, 112, 77);
     });
-    this.obstacles.push(empriseZebra(ZEBRA.presentoir, 73, 62));
+    this.obstacles.push(empriseZebra(ZEBRA.presentoir, 73, 62),
+      ...ZEBRA.cabine.cloisons, ...ZEBRA.sortie.portiques);
+    dessinerCabineZebra(this, this.salle);
+    this.alarmePortiques = dessinerPortiquesZebra(this, this.salle);
     this.coins = [...this.obstacles, ZEBRA.sol].flatMap((o) =>
       [o.gauche, o.droite].flatMap((x) => [o.haut, o.bas].map((y) => ({ x, y }))));
     this.poserImage(ZEBRA.presentoir, 'presentoir', 0.78);
-    this.echarpe = this.add.image(512, 352, 'zebra-echarpe-sequins').setScale(0.42).setDepth(511);
-    this.salle.add(this.echarpe);
+    this.gants = this.add.image(512, 352, 'zebra-gants-crocodile').setScale(4).setDepth(511);
+    this.antivol = this.add.graphics().setDepth(512);
+    this.antivol.lineStyle(4, 0x5e3c54).lineBetween(543, 365, 549, 379)
+      .fillStyle(0x5e3c54).fillRoundedRect(543, 373, 23, 18, 4)
+      .fillStyle(0xe1ceda).fillRoundedRect(545, 375, 18, 12, 3);
+    this.salle.add([this.gants, this.antivol]);
 
     this.vendeuses = ZEBRA.patrouilles.map(({ couleur, vitesse, trajet }) => {
       const [x, y] = trajet[0];
@@ -50,11 +64,14 @@ class SceneZebra extends Phaser.Scene {
     this.poney = this.add.sprite(this.position.x, this.position.y, 'galop', 0)
       .setOrigin(0.5, 0.88).setScale(1.64).setDepth(this.position.y);
     this.poney.setFlipX(this.scene.get('monde').poney.flipX);
+    ajouterGalopEtoile(this);
     this.salle.add(this.poney);
+    ajouterLunettesCoeur(this);
     this.salle.sort('depth');
 
     this.joystick = new Joystick(this, true);
     this.hud = new InterfaceJeu(this);
+    installerSabots(this, VITESSE_ZEBRA, 'interieur', { silencieux: () => this.transition });
     this.statut = this.add.text(0, 0, '', {
       fontFamily: 'Arial', fontSize: '15px', align: 'center', color: '#fff5df',
       backgroundColor: '#4f304e', padding: { x: 10, y: 5 }
@@ -65,12 +82,15 @@ class SceneZebra extends Phaser.Scene {
     this.symbolePause = this.add.text(0, 0, 'Ⅱ', {
       fontFamily: 'Arial', fontSize: '22px', fontStyle: 'bold', color: '#ffffff'
     }).setOrigin(0.5).setDepth(101);
-    this.pause.on('pointerdown', () => this.ouvrirDialogue('pause'));
+    this.pause.on('pointerdown', () => {
+      if (!this.transition) audioJeu.jouerClic();
+      this.ouvrirDialogue('pause');
+    });
 
     const placer = (taille) => this.placerSalle(taille);
     const reprendre = () => { this.transition = false; };
     const survisibilite = () => {
-      if (this.scene.isActive('zebra') && this.echarpePrise) this.ouvrirDialogue('pause');
+      if (this.scene.isActive('zebra') && this.gantsPris) this.ouvrirDialogue('pause');
     };
     placer(this.scale);
     this.scale.on('resize', placer);
@@ -106,21 +126,27 @@ class SceneZebra extends Phaser.Scene {
 
   interaction() {
     const { x, y } = this.position;
-    if (y >= 1370 && Math.abs(x - 512) <= 145) return ZEBRA.sortie;
-    if (!this.echarpePrise && Math.hypot(x - ZEBRA.presentoir.x, y - ZEBRA.presentoir.y) <= 139) {
+    if (!this.gantsPris && Math.hypot(x - ZEBRA.presentoir.x, y - ZEBRA.presentoir.y) <= 139) {
       return ZEBRA.prise;
+    }
+    const { gauche, droite, haut, bas } = ZEBRA.cabine.interieur;
+    if (this.gantsPris && !this.antivolRetire && x > gauche && x < droite && y > haut && y < bas) {
+      return ZEBRA.retrait;
     }
   }
 
   agir(action) {
     if (this.transition || this.interaction()?.action !== action) return;
-    if (action === 'sortir') {
-      this.sortir();
+    this.hud.actualiser();
+    if (action === ZEBRA.retrait.action) {
+      this.antivolRetire = true;
+      this.afficherStatut();
       return;
     }
-    this.echarpePrise = true;
-    this.echarpe.setVisible(false);
-    this.hud.actualiser();
+    this.gantsPris = true;
+    audioJeu.jouerBruitages('objetQuete');
+    this.gants.setVisible(false);
+    this.antivol.setVisible(false);
     this.alerte = ZEBRA.dureeAlerte;
     for (const v of this.vendeuses) this.placerVendeuse(v, '?');
     this.afficherStatut();
@@ -130,16 +156,34 @@ class SceneZebra extends Phaser.Scene {
     if (this.transition) return;
     this.transition = true;
     this.joystick.lacher();
+    this.hud.actualiser();
     this.poney.anims.stop();
     this.poney.setFrame(0);
-    this.scene.launch('zebra-dialogue', { mode });
-    this.scene.pause();
+    const afficher = () => {
+      this.scene.launch('zebra-dialogue', { mode });
+      this.scene.pause();
+    };
+    if (mode === 'portiques') {
+      if (this.cache.audio.exists('zebra-portiques')) this.sound.play('zebra-portiques');
+      this.alarmePortiques.setAlpha(1);
+      this.tweens.add({
+        targets: this.alarmePortiques, alpha: 0.08, duration: 155, yoyo: true, repeat: 1,
+        onComplete: afficher
+      });
+      return;
+    }
+    afficher();
   }
 
   sortir() {
+    if (this.gantsPris && !this.antivolRetire) {
+      this.ouvrirDialogue('portiques');
+      return;
+    }
     this.transition = true;
     this.joystick.lacher();
-    if (this.echarpePrise) this.scene.get('monde').recupererEcharpe();
+    audioJeu.jouerBruitages('porteFerme');
+    if (this.gantsPris) this.scene.get('monde').recupererGants();
     this.scene.stop();
     this.scene.resume('monde');
   }
@@ -147,15 +191,17 @@ class SceneZebra extends Phaser.Scene {
   piedsLibres(x, y) {
     const { gauche, droite, haut, bas } = ZEBRA.sol;
     if (x < gauche + 28 || x > droite - 28 || y < haut + 15 || y > bas - 10) return false;
+    const sortie = ZEBRA.sortie;
+    if (y >= sortie.seuil && (x < sortie.gauche || x > sortie.droite)) return false;
     return !this.obstacles.some((o) => x + 27 > o.gauche && x - 27 < o.droite &&
       y + 13 > o.haut && y - 13 < o.bas);
   }
 
   deplacerPoney(delta) {
     const { x, y } = this.joystick.direction;
-    const pas = 500 * delta / 1000;
+    const pas = VITESSE_ZEBRA * delta / 1000;
     const nx = this.position.x + x * pas;
-    const ny = this.position.y + y * pas;
+    const ny = Math.min(this.position.y + y * pas, ZEBRA.sol.bas - 10);
     if (this.piedsLibres(nx, this.position.y)) this.position.x = nx;
     if (this.piedsLibres(this.position.x, ny)) this.position.y = ny;
     this.poney.setPosition(this.position.x, this.position.y).setDepth(this.position.y);
@@ -230,10 +276,10 @@ class SceneZebra extends Phaser.Scene {
 
   afficherStatut() {
     this.progression.clear();
-    if (!this.echarpePrise) return;
+    if (!this.gantsPris) return;
     const detection = Math.max(...this.vendeuses.map((v) => v.detection));
-    const message = this.alerte > 0 ? 'Les vendeuses ont remarqué l’écharpe !' :
-      detection > 0 ? 'Repérée ! Passe derrière un portant.' : 'Rejoins la sortie';
+    const message = this.antivolRetire ? QUETE_ZEBRA.antivolRetire :
+      this.alerte > 0 ? QUETE_ZEBRA.alerte : QUETE_ZEBRA.antivolAttache;
     if (this.statut.text !== message) this.statut.setText(message);
     this.statut.setVisible(true);
     if (detection > 0) {
@@ -249,13 +295,12 @@ class SceneZebra extends Phaser.Scene {
     if (this.transition) return;
     const pas = Math.min(delta, 50);
     this.deplacerPoney(pas);
-    const proche = this.interaction();
-    this.hud.actualiser(proche);
-    if (proche === ZEBRA.sortie && this.position.y >= 1468) {
+    if (this.position.y >= ZEBRA.sortie.seuil) {
       this.sortir();
       return;
     }
-    if (this.echarpePrise) {
+    this.hud.actualiser(this.interaction());
+    if (this.gantsPris) {
       const enAlerte = this.alerte > 0;
       this.alerte = Math.max(0, this.alerte - pas);
       this.regards.clear();

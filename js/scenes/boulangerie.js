@@ -1,4 +1,5 @@
 // Les positions suivent les pixels du décor, indépendamment de la taille de l’écran.
+const VITESSE_BOULANGERIE = 490;
 const BOUTIQUE = {
   entree: { x: 543, y: 1386 },
   piedComptoir: 910,
@@ -49,19 +50,23 @@ class SceneBoulangerie extends Phaser.Scene {
     const salle = cuisine ? CUISINE : BOUTIQUE;
     this.position = { ...(!cuisine && retour ? retour : salle.entree) };
     this.actionEnCours = false;
+    if (!cuisine && !retour) {
+      this.selection = new Set();
+      this.assemble = false;
+    }
     this.decor = this.add.image(0, 0, cuisine ? 'cuisine-boulangerie' : 'interieur-boulangerie').setOrigin(0);
     this.mur = creerMargeSalle(this, this.decor, 'mur', salle.mur);
     this.sol = creerMargeSalle(this, this.decor, 'sol', salle.sol).setDepth(-1);
     this.poney = this.add.sprite(0, 0, 'galop', 0).setOrigin(0.5, 0.88).setDepth(3);
     this.poney.setFlipX(this.scene.get('monde').poney.flipX);
+    ajouterGalopEtoile(this);
+    ajouterLunettesCoeur(this);
     const style = { fontFamily: 'Arial', color: '#442956', align: 'center', backgroundColor: '#fff5dc' };
     this.lemoineau = this.add.image(0, 0, 'madame-lemoineau').setOrigin(0.5, cuisine ? 1 : 0).setDepth(1);
     this.bulle = this.add.text(0, 0, '', {
-      ...style, fontSize: '16px', padding: { x: 10, y: 7 }
+      ...style, fontSize: cuisine ? '19px' : '16px', padding: cuisine ? { x: 12, y: 8 } : { x: 10, y: 7 }
     }).setOrigin(0.5).setDepth(6).setVisible(false);
     if (cuisine) {
-      this.selection = new Set();
-      this.assemble = false;
       this.preparationTerminee = false;
       this.minuterieApparition = null;
       this.finApparition = null;
@@ -79,7 +84,7 @@ class SceneBoulangerie extends Phaser.Scene {
     } else {
       this.comptoir = this.add.image(0, 0, 'interieur-boulangerie').setOrigin(0)
         .setCrop(0, 635, this.decor.width, 257).setDepth(2);
-      this.programmerRemarque();
+      this.pointeDialogue = this.add.graphics().setDepth(5).setVisible(false);
     }
 
     const appuis = new Map();
@@ -103,9 +108,13 @@ class SceneBoulangerie extends Phaser.Scene {
       }).setOrigin(0.5).setDepth(2);
       return { poste, zone, label };
     });
+    if (cuisine) this.actualiserPostes();
 
     this.joystick = new Joystick(this, true);
     this.hud = new InterfaceJeu(this);
+    installerSabots(this, VITESSE_BOULANGERIE, 'interieur', {
+      position: this.position, silencieux: () => this.actionEnCours
+    });
 
     const placer = ({ width, height }) => {
       const { x, y, echelle } = cadrerSalle(this.decor, { width, height }, salle.cadre);
@@ -117,8 +126,6 @@ class SceneBoulangerie extends Phaser.Scene {
       if (!cuisine) {
         this.comptoir.setPosition(x, y).setScale(echelle);
         this.lemoineau.setPosition(x + 519 * echelle, y + 249 * echelle).setScale(0.37 * echelle);
-        this.bulle.setPosition(x + 543 * echelle, y + 779 * echelle)
-          .setWordWrapWidth(Math.max(120, width - 38));
       } else {
         this.jambon.setPosition(x + 907 * echelle, y + 842 * echelle).setScale(0.16 * echelle);
         const marge = margesSures(this);
@@ -126,9 +133,10 @@ class SceneBoulangerie extends Phaser.Scene {
           .setWordWrapWidth(width - marge.gauche - marge.droite - 48);
         this.placerApparition();
       }
-      this.poney.setScale(2.04 * echelle);
+      this.poney.setScale(2.04 * 1.15 * echelle);
       this.bornerPosition(width);
       this.placerPoney();
+      if (!cuisine && this.pointeDialogue.visible) this.placerDialogue();
       this.postes.forEach(({ poste, zone, label }) => {
         const [px, py, l, h] = poste.zone;
         zone.setPosition(x + px * echelle, y + py * echelle).setSize(l * echelle, h * echelle);
@@ -144,6 +152,10 @@ class SceneBoulangerie extends Phaser.Scene {
     const reprendre = () => {
       this.actionEnCours = false;
       if (cuisine) this.actualiserPostes();
+      else if (this.pointeDialogue.visible) {
+        this.pointeDialogue.setVisible(false);
+        this.bulle.setVisible(false);
+      }
     };
     this.events.on('resume', reprendre);
     this.events.once('shutdown', () => {
@@ -166,12 +178,42 @@ class SceneBoulangerie extends Phaser.Scene {
       this.decor.y + this.position.y * this.echelle);
   }
 
-  programmerRemarque() {
-    this.time.delayedCall(Phaser.Math.Between(8500, 14000), () => {
-      this.bulle.setText(Phaser.Utils.Array.GetRandom(QUETE_BOULANGERIE.remarques)).setVisible(true);
-      this.time.delayedCall(3200, () => this.bulle.setVisible(false));
-      this.programmerRemarque();
-    });
+  afficherDialogue(message) {
+    audioJeu.jouerBruitages('bulle');
+    this.bulle.setText(message).setVisible(true);
+    this.pointeDialogue.setVisible(true);
+    this.placerDialogue();
+  }
+
+  placerDialogue() {
+    const marge = margesSures(this);
+    const gauche = marge.gauche + 8;
+    const droite = this.scale.width - marge.droite - 8;
+    const haut = marge.haut + 8;
+    const { x, y, displayWidth, displayHeight } = this.lemoineau;
+    const tete = y + displayHeight * 0.05;
+    const bulle = this.bulle.setFontSize(18).setWordWrapWidth(Math.min(292, droite - gauche - 20));
+    const demi = bulle.width / 2;
+    const pointe = this.pointeDialogue.clear().fillStyle(0xfff5dc);
+    if (tete - 12 - bulle.height >= haut) {
+      const bas = tete - 12;
+      bulle.setPosition(Phaser.Math.Clamp(x, gauche + demi, droite - demi), bas - bulle.height / 2);
+      pointe.fillTriangle(x - 8, bas - 1, x + 8, bas - 1, x, tete);
+      return;
+    }
+
+    // Si la place manque au-dessus, placer la bulle du côté opposé à Blizzard.
+    const coteDroit = this.poney.x <= x;
+    const visage = x + displayWidth * (coteDroit ? 0.20 : -0.24);
+    const bord = visage + (coteDroit ? 12 : -12);
+    bulle.setWordWrapWidth((coteDroit ? droite - bord : bord - gauche) - 20);
+    const voix = y + displayHeight * 0.25;
+    const bas = Math.min(this.poney.y, this.scale.height - marge.bas - 132);
+    for (let taille = 18; taille > 14 && bulle.height > bas - haut; ) bulle.setFontSize(--taille);
+    const centreY = Phaser.Math.Clamp(voix, haut + bulle.height / 2, Math.max(haut + bulle.height / 2, bas - bulle.height / 2));
+    const attache = Phaser.Math.Clamp(voix, centreY - bulle.height / 2 + 8, centreY + bulle.height / 2 - 8);
+    bulle.setPosition(bord + (coteDroit ? 1 : -1) * bulle.width / 2, centreY);
+    pointe.fillTriangle(bord, attache - 7, bord, attache + 7, visage, voix);
   }
 
   placerApparition() {
@@ -180,7 +222,7 @@ class SceneBoulangerie extends Phaser.Scene {
     const coin = compact ? 148 : 180;
     const x = this.decor.x + (this.coinApparition ? this.decor.width - coin : coin) * this.echelle;
     const y = this.decor.y + (compact ? 388 : 353) * this.echelle;
-    this.bulle.setWordWrapWidth(Math.min(235, this.scale.width - marge.gauche - marge.droite - 44));
+    this.bulle.setWordWrapWidth(Math.min(282, this.scale.width - marge.gauche - marge.droite - 44));
     const hauteurDisponible = Math.max(1, y - marge.haut - this.bulle.height - 8);
     const taille = Math.min(0.18 * this.echelle, hauteurDisponible / this.lemoineau.height);
     this.lemoineau.setPosition(x, y).setScale(taille);
@@ -205,6 +247,7 @@ class SceneBoulangerie extends Phaser.Scene {
       this.placerApparition();
       this.lemoineau.setVisible(true);
       this.bulle.setVisible(true);
+      audioJeu.jouerBruitages('bulle');
       const duree = this.derniereReplique.length > 40 ? 5100 : 3500;
       this.finApparition = this.time.delayedCall(duree, () => {
         this.finApparition = null;
@@ -240,7 +283,10 @@ class SceneBoulangerie extends Phaser.Scene {
     if (action === 'ingredient') {
       const enlever = this.selection.has(poste.libelle);
       if (enlever) this.selection.delete(poste.libelle);
-      else this.selection.add(poste.libelle);
+      else {
+        this.selection.add(poste.libelle);
+        audioJeu.jouerBruitages('objet');
+      }
       this.assemble = false;
       this.actualiserPostes();
       this.afficherAvis(`${enlever ? 'Retiré' : 'Préparé'} : ${poste.libelle}.`);
@@ -250,6 +296,7 @@ class SceneBoulangerie extends Phaser.Scene {
       const manque = this.ingredientsManquants();
       const salade = this.selection.has('Salade');
       if (manque.length || salade) {
+        audioJeu.jouerBruitages('erreur');
         const aFaire = manque.length ? `À préparer : ${manque.join(', ')}. ` : '';
         this.afficherAvis(aFaire + (salade ? 'Retire la salade de cette commande.' : ''));
         return;
@@ -260,6 +307,7 @@ class SceneBoulangerie extends Phaser.Scene {
       return;
     }
     if (action === 'servir' && !this.assemble) {
+      audioJeu.jouerBruitages('erreur');
       const manque = this.ingredientsManquants();
       const aFaire = manque.length ? `À préparer : ${manque.join(', ')}. ` : '';
       const salade = this.selection.has('Salade') ? 'Retire la salade. ' : '';
@@ -274,6 +322,7 @@ class SceneBoulangerie extends Phaser.Scene {
     if (!this.enCuisine) this.bulle.setVisible(false);
 
     if (action === 'sortir') {
+      audioJeu.jouerBruitages('porteFerme');
       this.scene.stop();
       this.scene.wake('monde');
       return;
@@ -296,10 +345,19 @@ class SceneBoulangerie extends Phaser.Scene {
   posteProche() {
     let proche;
     let minimum = 108;
+    const { x, y } = this.position;
     for (const poste of CUISINE.postes) {
       if (this.preparationTerminee && poste.action !== 'boutique') continue;
       const [ax, ay] = poste.approche;
-      const distance = Math.hypot(this.position.x - ax, this.position.y - ay);
+      let distance = Math.hypot(x - ax, y - ay);
+      if (poste.action === 'ingredient') {
+        const [gauche, haut, largeur, hauteur] = poste.zone;
+        const bordX = Phaser.Math.Clamp(x, Math.min(gauche, ax), Math.max(gauche + largeur, ax));
+        const bordY = Phaser.Math.Clamp(y, haut, haut + hauteur);
+        const distanceTable = Math.hypot(x - bordX, y - bordY);
+        // Deux marges de 75 px laissent un espace libre entre les rangées (155 px).
+        if (distanceTable < 75) distance = Math.min(distance, distanceTable);
+      }
       if (distance < minimum) {
         minimum = distance;
         proche = poste;
@@ -324,7 +382,7 @@ class SceneBoulangerie extends Phaser.Scene {
   update(temps, delta) {
     const { x, y } = this.joystick.direction;
     if (x || y) {
-      const pas = 490 * delta / 1000;
+      const pas = VITESSE_BOULANGERIE * delta / 1000;
       const limiteHaute = this.enCuisine ? 287 : BOUTIQUE.piedComptoir;
       const py = Phaser.Math.Clamp(this.position.y + y * pas, limiteHaute, 1405);
       const px = this.position.x + x * pas;

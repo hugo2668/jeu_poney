@@ -10,6 +10,7 @@ class RencontresVillage {
     this.active = null;
     this.dernier = null;
     this.file = [];
+    this.prochainesRepliques = new Map();
     this.decors = scene.children.list.filter((objet) => objet !== scene.poney &&
       objet.depth >= 1 && objet.depth < 2).map((objet) => objet.getBounds());
     this.tirerDistance();
@@ -66,8 +67,10 @@ class RencontresVillage {
     const ecartX = bb.width / 2 - 5 + demiLargeur + 6;
     const devant = poney.flipX ? -1 : 1;
     const pied = poney.y + PIEDS.bas;
+    // En paysage, le bord de la zone visible peut être juste au-dessus des pieds de Blizzard.
+    const decalageLateral = Phaser.Math.Clamp(pied, haut + hauteur, bas) - pied;
     const places = [
-      [devant * ecartX, 0], [-devant * ecartX, 0],
+      [devant * ecartX, decalageLateral], [-devant * ecartX, decalageLateral],
       [devant * ecartX, -52], [-devant * ecartX, -52],
       [devant * 58, -bb.height], [-devant * 58, -bb.height], [0, -bb.height],
       [devant * ecartX, 48], [-devant * ecartX, 48], [0, hauteur + 12],
@@ -87,7 +90,7 @@ class RencontresVillage {
 
   ouvrir(personnage, { x, y }) {
     const { scene } = this;
-    const { cle, cadre, hauteur, nom, replique } = personnage;
+    const { cle, cadre, hauteur, nom, repliques } = personnage;
     const texture = scene.textures.get(cle);
     if (!texture.has('rencontre')) texture.add('rencontre', 0, ...cadre);
     const image = scene.add.image(x, y, cle, 'rencontre').setOrigin(0.5, 1)
@@ -103,11 +106,17 @@ class RencontresVillage {
       const pn = image.visible ? image.getBounds() : bb;
       return { haut: Math.min(bb.top, pn.top) - scroll, bas: Math.max(bb.bottom, pn.bottom) - scroll };
     };
-    scene.hud.ouvrirAparte(nom, replique, emprise, () => {
+    const indice = this.prochainesRepliques.get(cle) ?? 0;
+    const ouvrirDialogue = personnage.invitation ? () => {
+      scene.scene.launch(personnage.invitation, { nom, message: repliques[indice] });
+      scene.scene.pause();
+    } : undefined;
+    scene.hud.ouvrirAparte(nom, repliques[indice], emprise, () => {
       image.destroy();
       this.active = null;
       scene.joystick.lacher();
       this.tirerDistance();
-    });
+    }, ouvrirDialogue);
+    this.prochainesRepliques.set(cle, (indice + 1) % repliques.length);
   }
 }

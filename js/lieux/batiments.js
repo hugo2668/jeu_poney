@@ -1,4 +1,4 @@
-// Maisons, tour et statue
+// Maisons et tour
 function fenetre(ctx, x, y) {
   rect(ctx, '#6b3f7a', x - 3, y - 4, 7, 9);
   rect(ctx, '#ffe58a', x - 2, y - 3, 5, 7);
@@ -49,19 +49,4 @@ function tour(ctx, x, y) {
   ovale(ctx, '#ffd95a', x, y - 86, 4, 4);
   fenetre(ctx, x, y - 34);
   porte(ctx, x, y - 2, '#6b3f9a');
-}
-
-// Statue d'un poney ailé sur son socle fleuri
-function statue(ctx, x, y) {
-  ovale(ctx, '#4cb866', x, y, 26, 12);
-  for (let a = 0; a < 6.28; a += 0.5) {
-    fleur(ctx, Math.round(x + Math.cos(a) * 21), Math.round(y + Math.sin(a) * 9), '#ff7fbf');
-  }
-  rect(ctx, '#b8aed0', x - 10, y - 12, 20, 13);
-  rect(ctx, '#e6e0f4', x - 12, y - 15, 24, 4);
-  forme(ctx, '#dcd6f0', [[x - 2, y - 28], [x - 19, y - 44], [x - 12, y - 31], [x - 16, y - 29], [x - 4, y - 21]]);
-  ovale(ctx, '#ffffff', x, y - 24, 9, 6);
-  rect(ctx, '#ffffff', x - 7, y - 22, 3, 8);
-  rect(ctx, '#ffffff', x + 3, y - 22, 3, 8);
-  forme(ctx, '#ffffff', [[x + 3, y - 26], [x + 7, y - 40], [x + 15, y - 34], [x + 9, y - 31], [x + 9, y - 23]]);
 }

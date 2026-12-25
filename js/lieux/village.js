@@ -5,8 +5,16 @@
 //   - une ruelle devant chaque rangée de bâtiments : chaque porte donne dessus
 //   - une petite place centrale avec une fontaine, au croisement
 const CARTE_L = 400;
+const CARTE_OUEST = 720;
 const CARTE_H = 600;
 const CIEL = 80; // hauteur du ciel, en haut de la carte
+
+const CHEMIN_DU_KIFF = [
+  [120, 323], [58, 326], [32, 324], [12, 315], [-13, 319], [-49, 328],
+  [-96, 348], [-145, 361], [-194, 361], [-247, 353], [-304, 339],
+  [-362, 338], [-420, 348], [-478, 364], [-530, 384], [-580, 397],
+  [-630, 402], [-675, 404]
+];
 
 // Tracé des chemins [x, y] (voir terrain.js)
 const CHEMINS = [
@@ -17,16 +25,16 @@ const CHEMINS = [
   // Ruelle du milieu : maison rose, place, magasin
   [[58, 326], [120, 323], [200, 324], [280, 323], [322, 326]],
   // Ruelle du bas : salle de danse, maison fleurie
-  [[60, 468], [130, 466], [200, 466], [270, 466], [330, 469]]
+  [[60, 468], [130, 466], [200, 466], [270, 466], [330, 469]],
+  CHEMIN_DU_KIFF
 ];
 const PLACE = [200, 324, 62, 38]; // [x, y, rayon x, rayon y]
 
-// La statue reste dans le décor.
-const STATUE = { x: 156, y: 256 };
-
 function dessinerVillage(ctx, planche) {
+  ctx.save();
+  ctx.translate(CARTE_OUEST, 0);
   dessinerCiel(ctx);
-  ctx.clearRect(0, CIEL, CARTE_L, CARTE_H - CIEL); // coupe l'arc-en-ciel à l'horizon
+  ctx.clearRect(-CARTE_OUEST, CIEL, CARTE_L + CARTE_OUEST, CARTE_H - CIEL);
 
   dessinerRiviere(ctx, planche);
 
@@ -35,14 +43,13 @@ function dessinerVillage(ctx, planche) {
   ovale(ctx, '#4fc3f0', 362, 334, 27, 12);
   ovale(ctx, '#a5e6ff', 354, 331, 9, 2);
 
-  // Statue du poney ailé, sur la pelouse à gauche de la rue
-  statue(ctx, STATUE.x, STATUE.y);
-
   dessinerPont(ctx, planche);
+  ctx.restore();
 }
 
 function dessinerCiel(ctx) {
-  ['#79bdfa', '#8fcdfd', '#a9dcff', '#c8ebff'].forEach((c, i) => rect(ctx, c, 0, i * 20, CARTE_L, 20));
+  ['#79bdfa', '#8fcdfd', '#a9dcff', '#c8ebff'].forEach((c, i) =>
+    rect(ctx, c, -CARTE_OUEST, i * 20, CARTE_L + CARTE_OUEST, 20));
 
   // Arc-en-ciel
   ['#ff8fa8', '#ffc078', '#fff08a', '#9ee89a', '#8fc8ff', '#c3a0ff'].forEach((couleur, i) => {
@@ -54,8 +61,8 @@ function dessinerCiel(ctx) {
   });
 
   // Montagnes
-  for (let x = -20; x < CARTE_L; x += 55) {
-    const sommet = 38 + ((x + 20) % 3) * 8;
+  for (let x = -20 - 55 * Math.ceil(CARTE_OUEST / 55); x < CARTE_L; x += 55) {
+    const sommet = 38 + (((x + 20) % 3 + 3) % 3) * 8;
     forme(ctx, '#8d9be0', [[x, CIEL], [x + 35, sommet], [x + 75, CIEL]]);
     forme(ctx, '#ffffff', [[x + 27, sommet + (CIEL - sommet) * 0.22], [x + 35, sommet],
       [x + 44, sommet + (CIEL - sommet) * 0.22]]);

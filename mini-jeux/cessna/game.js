@@ -3,6 +3,7 @@
 /* ===== Réglages (modifie-les pour changer la difficulté) ===== */
 const REGLAGES = {
   dureeVol: 30,           // secondes à tenir pour réussir le vol
+  tempsPlume: 20,          // secondes de vol effectif avant l'apparition de la plume
   vies: 3,
   vitesseDepart: 180,      // vitesse de défilement au début
   vitesseMax: 430,
@@ -19,12 +20,16 @@ const OBJETS = {
   cigarette: { points: 10, rayon: 22 },
   vape:      { points: 20, rayon: 22 },
   biere:     { points: 30, rayon: 24 },
-  salade:    { points: 0,  rayon: 20 }
+  salade:    { points: 0,  rayon: 20 },
+  plume:     { rayon: 21 }
 };
 
 /* ===== Canvas et mise à l'échelle ===== */
 const canvas = document.getElementById('jeu');
 const ctx = canvas.getContext('2d');
+const blizzard = new Image();
+blizzard.src = '../../assets/blizzard_galop.png';
+const trainee = new TraineeCessna();
 let L = 400, H = 800, echelle = 1; // dimensions "logiques" du jeu
 
 function redimensionner() {
@@ -37,6 +42,8 @@ function redimensionner() {
   H = h / echelle;
   ctx.setTransform(dpr * echelle, 0, 0, dpr * echelle, 0, 0);
   if (avion) limiterAvion();
+  trainee.effacer();
+  objets?.forEach((o) => { if (o.type === 'plume') o.x = L / 2; });
 }
 
 /* ===== État du jeu ===== */
@@ -44,7 +51,7 @@ const $ = id => document.getElementById(id);
 const compteurTemps = $('temps-restant');
 let etat = 'accueil'; // accueil | jeu | pause | fin
 let avion, objets, particules, nuages;
-let score, vies, vitesse, temps, prochainObjet, invincible, secousse, recolte, dernierX;
+let score, vies, vitesse, temps, prochainObjet, invincible, secousse, recolte, dernierX, plumeAPlacer;
 let record = lireRecord();
 
 function lireRecord() {
@@ -56,6 +63,7 @@ function ecrireRecord(v) {
 
 function reinitialiser() {
   avion = { x: L / 2, y: H * 0.78, cibleX: L / 2, cibleY: H * 0.78, inclinaison: 0, helice: 0 };
+  trainee.effacer();
   objets = [];
   particules = [];
   score = 0;
@@ -63,6 +71,7 @@ function reinitialiser() {
   vitesse = REGLAGES.vitesseDepart;
   temps = 0;
   prochainObjet = 0.6;
+  plumeAPlacer = window.frameElement?.plumeDisponible?.() === true;
   invincible = 0;
   secousse = 0;
   dernierX = -999;
@@ -91,6 +100,8 @@ function activerAudio() {
 
 function bip(frequence, fin, duree, type = 'sine', volume = 0.18) {
   if (!audio || !sonActif) return;
+  volume *= window.frameElement?.volumeBruitages?.() ?? 1;
+  if (volume === 0) return;
   const t = audio.currentTime;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
@@ -98,7 +109,7 @@ function bip(frequence, fin, duree, type = 'sine', volume = 0.18) {
   osc.frequency.setValueAtTime(frequence, t);
   osc.frequency.exponentialRampToValueAtTime(fin, t + duree);
   gain.gain.setValueAtTime(volume, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + duree);
+  gain.gain.exponentialRampToValueAtTime(Math.min(0.001, volume), t + duree);
   osc.connect(gain).connect(audio.destination);
   osc.start(t);
   osc.stop(t + duree);
@@ -149,6 +160,15 @@ function eclats(x, y, couleur, n) {
 }
 
 function collecter(o) {
+  if (o.type === 'plume') {
+    if (window.frameElement?.enregistrerPlume?.()) {
+      eclats(o.x, o.y, '#ffe066', 15);
+      particules.push({ x: limiter(o.x, 76, L - 76), y: o.y, vx: 0, vy: -45,
+        vie: 1.4, texte: 'Plume dorée' });
+      bip(520, 1040, 0.22, 'triangle');
+    }
+    return;
+  }
   const pts = OBJETS[o.type].points;
   score += pts;
   recolte[o.type]++;
@@ -205,6 +225,7 @@ function avancer(dt) {
   avion.y += (avion.cibleY - avion.y) * lissage;
   const cibleInclinaison = limiter((avion.x - ancienX) / Math.max(dt, 0.001) / 500, -1, 1);
   avion.inclinaison += (cibleInclinaison - avion.inclinaison) * Math.min(1, 10 * dt);
+  trainee.avancer(dt, avion.x, avion.y + 43, vitesse);
 
   prochainObjet -= dt;
   if (prochainObjet <= 0) {
@@ -212,6 +233,12 @@ function avancer(dt) {
     const delai = Math.max(REGLAGES.delaiMin, REGLAGES.delaiDepart - temps * 0.006);
     // Écran large (paysage) : davantage d'objets
     prochainObjet = delai * limiter(400 / L, 0.55, 1);
+  }
+
+  // Déjà visible à 20 s, la plume descend au milieu du couloir de pilotage.
+  if (plumeAPlacer && temps >= REGLAGES.tempsPlume) {
+    plumeAPlacer = false;
+    objets.push({ type: 'plume', x: L / 2, y: 130, phase: 0 });
   }
 
   for (let i = objets.length - 1; i >= 0; i--) {
@@ -244,82 +271,6 @@ function avancer(dt) {
 }
 
 /* ===== Dessins ===== */
-function rectRond(c, x, y, w, h, r) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
-}
-
-function remplir(c, couleur) { c.fillStyle = couleur; c.fill(); }
-
-// Cessna vu de dessus : aile haute droite, hélice à l'avant, nez vers le haut
-function dessinerAvion(c, helice, inclinaison) {
-  const k = 1 - Math.abs(inclinaison) * 0.14;
-  c.lineWidth = 1.5;
-  c.strokeStyle = '#34495e';
-
-  // Empennage horizontal
-  c.save();
-  c.scale(k, 1);
-  rectRond(c, -24, 27, 48, 12, 5);
-  remplir(c, '#f4f6f8'); c.stroke();
-  c.fillStyle = '#d63031';
-  c.fillRect(-23, 29, 6, 8);
-  c.fillRect(17, 29, 6, 8);
-  c.restore();
-
-  // Fuselage
-  c.beginPath();
-  c.moveTo(0, -40);
-  c.bezierCurveTo(10, -40, 12, -28, 12, -14);
-  c.bezierCurveTo(12, 4, 6, 28, 3, 44);
-  c.lineTo(-3, 44);
-  c.bezierCurveTo(-6, 28, -12, 4, -12, -14);
-  c.bezierCurveTo(-12, -28, -10, -40, 0, -40);
-  c.closePath();
-  remplir(c, '#ffffff'); c.stroke();
-
-  // Dérive
-  rectRond(c, -2, 26, 4, 20, 2);
-  remplir(c, '#d63031');
-
-  // Capot moteur
-  c.beginPath();
-  c.moveTo(-9, -32);
-  c.quadraticCurveTo(0, -46, 9, -32);
-  c.closePath();
-  remplir(c, '#d63031');
-
-  // Pare-brise
-  rectRond(c, -8, -27, 16, 11, 4);
-  remplir(c, '#2d4a63');
-
-  // Grande aile haute
-  c.save();
-  c.scale(k, 1);
-  rectRond(c, -52, -17, 104, 20, 7);
-  remplir(c, '#f4f6f8'); c.stroke();
-  c.fillStyle = '#d63031';
-  c.fillRect(-50, -15, 10, 16);
-  c.fillRect(40, -15, 10, 16);
-  c.fillStyle = '#2e6fd0';
-  c.fillRect(-38, -3, 76, 3);
-  c.restore();
-
-  // Hélice qui tourne
-  const envergure = Math.abs(Math.cos(helice)) * 20 + 3;
-  c.beginPath();
-  c.ellipse(0, -42, envergure, 2.5, 0, 0, Math.PI * 2);
-  remplir(c, 'rgba(45,52,54,.75)');
-  c.beginPath();
-  c.arc(0, -41, 3.5, 0, Math.PI * 2);
-  remplir(c, '#2d3436');
-}
-
 function dessinerCigarette(c) {
   c.save();
   c.rotate(-0.6);
@@ -444,7 +395,8 @@ const DESSINS = {
   cigarette: dessinerCigarette,
   vape: dessinerVape,
   biere: dessinerBiere,
-  salade: dessinerSalade
+  salade: dessinerSalade,
+  plume: (c) => dessinerMotifDore(c, 'plume', true, -22, -22, 5)
 };
 
 function dessinerNuage(n) {
@@ -476,6 +428,7 @@ function dessiner() {
     ctx.translate((Math.random() - 0.5) * 22 * secousse, (Math.random() - 0.5) * 22 * secousse);
   }
 
+  if (etat !== 'fin') trainee.dessiner(ctx);
   for (const o of objets) {
     ctx.save();
     ctx.translate(o.x, o.y);
@@ -496,7 +449,7 @@ function dessiner() {
   if (invincible <= 0 || Math.floor(invincible * 10) % 2 === 0) {
     ctx.save();
     ctx.translate(avion.x, avion.y);
-    dessinerAvion(ctx, avion.helice, avion.inclinaison);
+    dessinerCessna(ctx, avion.helice, avion.inclinaison, blizzard);
     ctx.restore();
   }
 
@@ -567,8 +520,9 @@ function terminer(reussi) {
   touches.clear();
   const nouveau = score > record;
   if (nouveau) { record = score; ecrireRecord(record); }
-  const decouverte = reussi && window.frameElement?.enregistrerDecouverte?.();
-  $('decouverte').classList.toggle('cache', !decouverte);
+  const decouverte = reussi && window.frameElement?.enregistrerDecouverte?.(sonActif);
+  $('nouvel-indice').classList.toggle('cache', !decouverte);
+  $('decouverte').classList.toggle('cache', !reussi);
   $('titre-fin').textContent = reussi ? 'Vol réussi !' : 'Crash !';
   $('score-final').textContent = score;
   $('detail-final').textContent =
@@ -611,13 +565,12 @@ window.addEventListener('keyup', e => touches.delete(e.key));
 
 $('btn-jouer').addEventListener('click', demarrer);
 $('btn-rejouer').addEventListener('click', demarrer);
+$('intro-cessna').textContent = QUETE_CESSNA.introduction;
+$('duree-vol').textContent = `${REGLAGES.dureeVol} secondes`;
+$('vies-depart').textContent = `${REGLAGES.vies} vies`;
+$('element-trouve').textContent = QUETE_CESSNA.element;
+$('replique-decouverte').textContent = QUETE_CESSNA.decouverte;
 if (window.parent !== window) {
-  $('ecran-accueil').classList.add('avec-introduction');
-  $('intro-cessna').textContent = QUETE_CESSNA.introduction;
-  $('intro-cessna').classList.remove('cache');
-  $('element-trouve').textContent = QUETE_CESSNA.element;
-  $('replique-decouverte').textContent = QUETE_CESSNA.decouverte;
-
   const revenir = () => {
     window.parent.postMessage('cessna-retour-aerodrome', window.location.origin);
   };
@@ -628,6 +581,9 @@ if (window.parent !== window) {
 }
 $('btn-reprendre').addEventListener('click', reprendre);
 $('btn-pause').addEventListener('click', mettreEnPause);
+document.addEventListener('click', (evenement) => {
+  if (sonActif && evenement.target.closest?.('button')) window.frameElement?.jouerClic?.();
+}, true);
 $('btn-son').addEventListener('click', () => {
   sonActif = !sonActif;
   $('btn-son').textContent = sonActif ? '🔊' : '🔇';

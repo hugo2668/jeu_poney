@@ -11,6 +11,18 @@ const ARBRES_DU_BORD = [
   empreinte: { gauche: x - 2, droite: x + 3, haut: y - 12, bas: y }
 }));
 
+// Troncs espacés de part et d’autre du Chemin du Kiff.
+const PINS_DU_KIFF = [
+  [-260, 325, 30], [-289, 381, 43], [-306, 299, 40], [-329, 375, 28],
+  [-345, 310, 52], [-373, 391, 49], [-389, 320, 36], [-409, 299, 48],
+  [-427, 381, 34], [-448, 323, 49], [-469, 418, 43], [-487, 342, 32],
+  [-505, 425, 47], [-530, 356, 42], [-550, 449, 34], [-568, 371, 49],
+  [-594, 427, 38], [-614, 367, 27]
+].map(([x, y, largeur]) => ({
+  type: 'arbre_pin_maritime', x, y, largeur,
+  empreinte: { gauche: x - largeur * 0.14, droite: x + largeur * 0.14, haut: y - 9, bas: y }
+}));
+
 // Les décors posés dans le village : change ou ajoute des lignes ici
 // x, y : milieu du bas de l'élément, en pixels dessinés (comme le village)
 // Les rangées de bâtiments et les ruelles sont dans lieux/village.js et batiments_images.js
@@ -66,6 +78,8 @@ const DECORS = [
   { type: 'buisson_rose', x: 388, y: 347 },
 
   // Côté ouest de la ruelle du milieu
-  { type: 'buisson_violet', x: 30, y: 342 },
-  { type: 'fleurs_roses', x: 44, y: 350 }
+  { type: 'buisson_violet', x: 30, y: 355 },
+  { type: 'fleurs_roses', x: 44, y: 350 },
+
+  ...PINS_DU_KIFF
 ];
