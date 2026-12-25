@@ -20,25 +20,28 @@ class SceneDialoguePerpigrand extends Phaser.Scene {
       }
       creerPanneau(this, {
         titre: 'Le gardien',
-        message: `${QUETE_TOUR.accueil}\n\n${QUETE_TOUR.echange}\n\n${QUETE_TOUR.autorisation}`,
-        boutons: [{ libelle: LIBELLE_PIECE_SUIVANTE, action: () => {
-          monde.avancerTour(ETAPES_TOUR.autorisation);
-          audioJeu.jouerBruitages('porteOuvre');
-          this.scene.start('chateau', {});
-        } }],
+        message: QUETE_TOUR.accueil,
+        boutons: [
+          { libelle: 'Offrir les gants', action: () => {
+            if (monde.avancerTour(ETAPES_TOUR.autorisation)) {
+              this.scene.restart({ mode: 'manuel-autorise' });
+            }
+          } },
+          { libelle: 'Retour au village', action: revenir }
+        ],
         appuiComplet: true
       });
       return;
     }
 
-    if (mode === 'fouras') {
+    if (mode === 'manuel-autorise') {
       creerPanneau(this, {
-        titre: 'Père Fouras',
-        message: QUETE_TOUR.accueilFouras,
-        boutons: [
-          { libelle: 'Voir l’énigme', action: () => this.scene.restart({ mode: 'enigme' }) },
-          { libelle: 'Retour', action: () => this.fermer('chateau') }
-        ],
+        titre: 'Le gardien',
+        message: QUETE_TOUR.autorisation,
+        boutons: [{ libelle: LIBELLE_PIECE_SUIVANTE, action: () => {
+          audioJeu.jouerBruitages('porteOuvre');
+          this.scene.start('chateau', {});
+        } }],
         appuiComplet: true
       });
       return;
@@ -71,7 +74,6 @@ class SceneDialoguePerpigrand extends Phaser.Scene {
 
     const dialogues = {
       'enigme-resolue': ['Père Fouras', QUETE_TOUR.enigmeResolue],
-      brim: ['Brim Brim Patapoum', QUETE_TOUR.brim],
       'videur-distrait': [QUETE_TOUR.videur.nom, `${reaction}\n\n${QUETE_TOUR.videur.passageLibre}`]
     };
     const [titre, message] = dialogues[mode];

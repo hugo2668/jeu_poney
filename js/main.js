@@ -23,7 +23,7 @@ const config = {
     }
   },
   scene: [SceneTitre, SceneMonde, SceneChateau, SceneFiche, ScenePause, SceneObjectif,
-    SceneCessna, ScenePenalty, SceneBoulangerie, SceneSandwich, SceneZebra, SceneDialogueZebra,
+    SceneCessna, SceneJetski, ScenePonton, ScenePenalty, SceneBoulangerie, SceneSandwich, SceneZebra, SceneDialogueZebra,
     SceneParis, SceneDialogueParis, SceneVolParis, SceneDialoguePerpigrand, SceneStatue, SceneChasseLapin, SceneTresorPlage,
     SceneChichis] // la 1re démarre
 };

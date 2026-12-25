@@ -562,6 +562,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' || e.key === 'p') etat === 'pause' ? reprendre() : mettreEnPause();
 });
 window.addEventListener('keyup', e => touches.delete(e.key));
+window.addEventListener('blur', () => touches.clear());
 
 $('btn-jouer').addEventListener('click', demarrer);
 $('btn-rejouer').addEventListener('click', demarrer);

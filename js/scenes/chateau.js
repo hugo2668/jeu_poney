@@ -1,4 +1,5 @@
 const VITESSE_CHATEAU = 183;
+const ESPACE_BULLE_FOURAS = 120;
 
 class SceneChateau extends Phaser.Scene {
   constructor() {
@@ -65,9 +66,12 @@ class SceneChateau extends Phaser.Scene {
       const marge = margesSures(this);
       const largeur = width - marge.gauche - marge.droite;
       const hauteur = height - marge.haut - marge.bas;
-      const echelle = Math.max(0.1, Math.min(largeur / TOUR.largeur, hauteur / (TOUR.hauteur + 48), 1.25));
+      const hautFouras = piece === 'hall' ? TOUR.fouras.y - this.personnage.displayHeight : 0;
+      const echelleDialogue = piece === 'hall' ? (hauteur - ESPACE_BULLE_FOURAS) / (TOUR.hauteur + 48 - hautFouras) : 1.25;
+      const echelle = Math.max(0.1, Math.min(largeur / TOUR.largeur, hauteur / (TOUR.hauteur + 48), echelleDialogue, 1.25));
       const x = marge.gauche + (largeur - TOUR.largeur * echelle) / 2;
-      const y = marge.haut + Math.max(0, (hauteur - (TOUR.hauteur + 120) * echelle) / 2);
+      const espaceDialogue = piece === 'hall' ? ESPACE_BULLE_FOURAS - hautFouras * echelle : 0;
+      const y = marge.haut + Math.max(espaceDialogue, 0, (hauteur - (TOUR.hauteur + 120) * echelle) / 2);
       this.salle.setPosition(x, y).setScale(echelle);
       // Prolonge le mur et le sol dans les marges visibles autour de la salle.
       this.cadrage = {
@@ -160,12 +164,15 @@ class SceneChateau extends Phaser.Scene {
         this.scene.restart({ rang: this.rang - 1, retour: true });
         break;
       case 'enigme':
-        this.ouvrirDialogue('fouras');
+        this.ouvrirBulle(QUETE_TOUR.accueilFouras, [
+          { libelle: 'Voir l’énigme', action: () => this.ouvrirDialogue('enigme') },
+          { libelle: 'Retour' }
+        ], true);
         break;
       case 'brim':
         if (!this.monde.avancerTour(ETAPES_TOUR.passageBrimOuvert)) break;
         this.redessinerDecor();
-        this.ouvrirDialogue('brim');
+        this.ouvrirBulle(QUETE_TOUR.brim);
         break;
       case 'videur':
         this.ouvrirDialogue('videur');
@@ -198,12 +205,17 @@ class SceneChateau extends Phaser.Scene {
       } },
       { libelle: 'Refuser' }
     ] : [];
+    const replique = personnage === 'brim' ? QUETE_TOUR.brim : QUETE_TOUR.apresQuete[personnage];
+    this.ouvrirBulle(replique, choix, personnage === 'fouras');
+  }
+
+  ouvrirBulle(replique, choix, auDessus = false) {
     const emprise = () => {
       const { top, bottom } = this.personnage.getBounds();
       return { haut: top, bas: bottom, voix: top };
     };
-    this.hud.ouvrirAparte(null, QUETE_TOUR.apresQuete[personnage], emprise,
-      () => this.joystick.lacher(), undefined, choix);
+    this.hud.ouvrirAparte(null, replique, emprise,
+      () => this.joystick.lacher(), undefined, choix, auDessus);
   }
 
   piedsLibres(x, y) {

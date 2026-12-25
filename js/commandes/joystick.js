@@ -1,6 +1,19 @@
 // Joystick tactile, fixé en bas de l'écran
 const RAYON_JOYSTICK = 60;
 
+// Sur ordinateur : flèches ou ZQSD (WASD sur un clavier anglais, même place).
+const TOUCHES_DIRECTION = {
+  ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1]
+};
+
+// Les touches ne comptent que dans la scène au premier plan, jamais pendant une saisie.
+function clavierDisponible(scene, evenement) {
+  return scene.scene.isActive() && scene.input.enabled && !evenement.repeat &&
+    !evenement.ctrlKey && !evenement.metaKey && !evenement.altKey &&
+    !evenement.target.closest?.('input, button, .enigme, .generique');
+}
+
 function margesSures(scene) {
   const style = getComputedStyle(scene.scale.parent);
   const lire = (cote) => parseFloat(style.getPropertyValue('--marge-sure-' + cote)) || 0;
@@ -11,6 +24,7 @@ class Joystick {
   constructor(scene, surLeCote = false) {
     this.direction = { x: 0, y: 0 }; // valeurs entre -1 et 1
     this.doigt = null;               // numéro du doigt qui tient le joystick
+    this.touches = new Set();        // touches de direction enfoncées
 
     this.base = scene.add.circle(0, 0, RAYON_JOYSTICK, 0xffffff, 0.4)
       .setStrokeStyle(4, 0x8e5bd1, 0.9).setScrollFactor(0).setDepth(100);
@@ -43,6 +57,19 @@ class Joystick {
     scene.input.on('pointerup', relacher);
     scene.input.on('pointerupoutside', relacher);
 
+    const enfoncer = (evenement) => {
+      if (!TOUCHES_DIRECTION[evenement.code]) return;
+      if (!clavierDisponible(scene, evenement)) return;
+      evenement.preventDefault();
+      this.touches.add(evenement.code);
+      this.dirigerAuClavier();
+    };
+    const relever = (evenement) => {
+      if (this.touches.delete(evenement.code)) this.dirigerAuClavier();
+    };
+    window.addEventListener('keydown', enfoncer);
+    window.addEventListener('keyup', relever);
+
     // Si on quitte Safari, le poney s'arrête
     const arreter = () => this.lacher();
     scene.game.events.on('blur', arreter);
@@ -50,7 +77,23 @@ class Joystick {
     scene.events.once('shutdown', () => {
       scene.scale.off('resize', placer);
       scene.game.events.off('blur', arreter);
+      window.removeEventListener('keydown', enfoncer);
+      window.removeEventListener('keyup', relever);
     });
+  }
+
+  dirigerAuClavier() {
+    if (this.doigt !== null) return;
+    let x = 0, y = 0;
+    for (const code of this.touches) {
+      x += TOUCHES_DIRECTION[code][0];
+      y += TOUCHES_DIRECTION[code][1];
+    }
+    const longueur = Math.hypot(Math.sign(x), Math.sign(y)) || 1;
+    this.direction.x = Math.sign(x) / longueur;
+    this.direction.y = Math.sign(y) / longueur;
+    this.bouton.setPosition(this.base.x + this.direction.x * RAYON_JOYSTICK,
+      this.base.y + this.direction.y * RAYON_JOYSTICK);
   }
 
   bouger(p) {
@@ -73,6 +116,7 @@ class Joystick {
 
   lacher() {
     this.doigt = null;
+    this.touches.clear();
     this.direction.x = 0;
     this.direction.y = 0;
     this.bouton.setPosition(this.base.x, this.base.y);

@@ -5,6 +5,9 @@ const COFFRE_GRAND_CHAMPS = { x: DECALAGE_COTE - 116, y: 295, rayon: 23,
   action: 'coffre-plage', libelle: 'Ouvrir le coffre' };
 const STAND_CHICHIS = { x: DECALAGE_COTE - 70, y: 417, rayon: 31,
   action: 'stand-chichis', libelle: 'Parler au stand de chichis' };
+// Le rayon couvre le ponton et le sable juste devant.
+const JETSKI_PLAGE = { x: DECALAGE_COTE - 133, y: 397, rayon: 21,
+  action: 'ponton', libelle: 'Ponton', amarre: { x: DECALAGE_COTE - 144, y: 431 } };
 const BARRIERE_KIFF = {
   x: -13, y: 319, limite: -3, rayon: 27,
   message: "Le chemin du kiff n'est pas accessible tant que tu n'as pas retrouvé ton cœur."
@@ -57,6 +60,8 @@ const PIECES_PLAGE = {
   coffreOuvert: ['foret-plage', [953, 341, 207, 216], 23],
   kichta: ['foret-plage', [1184, 365, 115, 111], 16],
   lunettesCoeur: ['foret-plage', [1307, 397, 220, 109], 14],
+  lunettesPortrait: ['foret-plage', [1307, 397, 220, 109], 72],
+  lunettesProfil: ['foret-plage', [1310, 420, 83, 82], 27],
   standChichis: ['foret-plage', [3, 573, 469, 445], 44],
   portionChichis: ['foret-plage', [478, 618, 147, 205], 12],
   buisson: ['decor-plage', [1141, 849, 204, 138], 21, [12, 6]],
@@ -214,7 +219,7 @@ function poserPlage(scene) {
       const h = Math.round(l * cadre[3] / cadre[2]);
       const source = scene.textures.get(cle).getSourceImage();
       const morceau = echantillonPlage(source, cadre, cadre[2], cadre[3]);
-      nettoyer(morceau);
+      nettoyer(morceau, true);
       const texture = scene.textures.createCanvas('plage-' + nom, l, h);
       const ctx = texture.getContext();
       ctx.imageSmoothingEnabled = false;
@@ -237,6 +242,7 @@ function poserPlage(scene) {
     .setOrigin(0).setScale(ECHELLE).setDepth(0.15);
   scene.add.image(PONTON_PLAGE.x * ECHELLE, PONTON_PLAGE.y * ECHELLE, 'plage-ponton')
     .setOrigin(0).setDisplaySize(PONTON_PLAGE.largeur * ECHELLE, PONTON_PLAGE.hauteur * ECHELLE).setDepth(0.4);
+  poserJetski(scene);
   for (const [nom, x, y] of [...DECORS_PLAGE, ...DECORS_CHEMIN_KIFF]) {
     const arbre = nom.startsWith('arbre_');
     const image = scene.add.image(x * ECHELLE, y * ECHELLE, (arbre ? 'decor_' : 'plage-') + nom)

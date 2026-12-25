@@ -1,3 +1,6 @@
+// Aucun personnage sur le Chemin du Kiff ni à la plage : ils restent à l'est de cette limite.
+const LIMITE_OUEST_RENCONTRES = 0;
+
 class RencontresVillage {
   static charger(scene) {
     for (const { cle, fichier } of PERSONNAGES_RENCONTRES) {
@@ -33,6 +36,7 @@ class RencontresVillage {
 
   avancer(distance) {
     if (this.active || distance <= 0 || this.scene.hud.message.visible) return;
+    if (this.scene.poney.x < LIMITE_OUEST_RENCONTRES) return;
     this.distanceRestante -= distance;
     if (this.distanceRestante > 0) return;
 
@@ -54,9 +58,10 @@ class RencontresVillage {
     const { poney, hud, scale } = this.scene;
     const sure = margesSures(this.scene);
     // Le cadrage suivi par la caméra au prochain rendu, avec Blizzard à l’arrêt.
-    const scrollX = Phaser.Math.Clamp(poney.x - scale.width / 2, 0, Math.max(0, CARTE_L * ECHELLE - scale.width));
+    if (poney.x < LIMITE_OUEST_RENCONTRES) return null;
+    const scrollX = Phaser.Math.Clamp(poney.x - scale.width / 2, -CARTE_OUEST * ECHELLE, CARTE_L * ECHELLE - scale.width);
     const scrollY = Phaser.Math.Clamp(poney.y - scale.height / 2, 0, Math.max(0, CARTE_H * ECHELLE - scale.height));
-    const gauche = scrollX + sure.gauche + 8;
+    const gauche = Math.max(LIMITE_OUEST_RENCONTRES, scrollX + sure.gauche + 8);
     const droite = scrollX + scale.width - sure.droite - 8;
     const haut = scrollY + sure.haut + 128;
     const bas = scrollY + hud.bouton.y - 42;

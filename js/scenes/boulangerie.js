@@ -80,7 +80,7 @@ class SceneBoulangerie extends Phaser.Scene {
         ...style, fontSize: '16px', padding: { x: 10, y: 7 }
       }).setOrigin(0.5, 1).setDepth(102).setVisible(false);
       this.finAvis = null;
-      this.programmerApparition(2200);
+      this.programmerApparition(150);
     } else {
       this.comptoir = this.add.image(0, 0, 'interieur-boulangerie').setOrigin(0)
         .setCrop(0, 635, this.decor.width, 257).setDepth(2);

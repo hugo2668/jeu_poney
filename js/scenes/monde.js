@@ -1,6 +1,7 @@
 // Scène du monde ouvert
 const ECHELLE = 3;         // 1 pixel dessiné = 3 pixels à l'écran
 const VITESSE_PONEY = 220; // pixels par seconde
+const BORD_CARTE = { x: 66, bas: 54 }; // Blizzard reste entière à l'écran (demi-largeur, pieds)
 const DEPART = { x: 200 * ECHELLE, y: 352 * ECHELLE }; // sur la place, devant la fontaine
 const SABOTS_VILLAGE = {
   herbe: { debut: 1.713, duree: 0.117, niveau: 0.85, niveauRepli: 0.15, imagesParAppui: 4 },
@@ -27,6 +28,12 @@ class SceneMonde extends Phaser.Scene {
     StatuePrince.charger(this);
     RencontresVillage.charger(this);
     FauneVillage.charger(this);
+    if (!this.textures.exists('paris-ticket-declaration')) {
+      this.load.image('paris-ticket-declaration', 'assets/paris/ticket-declaration.png');
+    }
+    if (!this.textures.exists('brim-brim-patapoum')) {
+      this.load.image('brim-brim-patapoum', 'assets/personnages/brim-brim-patapoum.png');
+    }
     if (!this.textures.exists('manuel-neuer')) {
       this.load.image('manuel-neuer', 'assets/personnages/manuel-neuer.png');
     }
@@ -80,6 +87,8 @@ class SceneMonde extends Phaser.Scene {
 
     // « Continuer » : on replace le poney là où il était
     const sauvegarde = options.continuer ? lireSauvegarde() : null;
+    this.conversationsPlaineVues = new Set(Array.isArray(sauvegarde?.conversationsPlaineVues)
+      ? sauvegarde.conversationsPlaineVues : []);
     this.porteServiceTrouvee = sauvegarde?.porteServiceTrouvee === true;
     this.sandwichPret = sauvegarde?.sandwichPret === true;
     this.accueilLemoineauVu = sauvegarde?.accueilLemoineauVu === true;
@@ -90,6 +99,7 @@ class SceneMonde extends Phaser.Scene {
     this.plumeDoreeRecuperee = sauvegarde?.plumeDoreeRecuperee === true;
     this.ferGraveRecupere = sauvegarde?.ferGraveRecupere === true;
     this.coffrePlageOuvert = sauvegarde?.coffrePlageOuvert === true;
+    this.horizonSuivant = sauvegarde?.horizonSuivant === 'moon' ? 'moon' : 'sunset';
     this.chichisAchetes = sauvegarde?.chichisAchetes === true;
     this.kichta = this.coffrePlageOuvert && !this.chichisAchetes && sauvegarde?.kichta === true;
     this.lunettesCoeurEquipees = this.coffrePlageOuvert && sauvegarde?.lunettesCoeurEquipees === true;
@@ -140,6 +150,7 @@ class SceneMonde extends Phaser.Scene {
     ajouterLunettesCoeur(this);
     this.barriereKiff = this.etapeTour < ETAPES_TOUR.coeurRecupere ? poserBarriereKiff(this) : null;
     this.faune = new FauneVillage(this);
+    this.conversationsPlaine = new ConversationsPlaine(this);
     installerAmbiancesVillage(this);
     reprendreMusique();
     installerSabots(this, VITESSE_PONEY, surfaceSabotsVillage, {
@@ -150,7 +161,7 @@ class SceneMonde extends Phaser.Scene {
     // Raccourcis réservés aux essais locaux.
     if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
       const raccourciLocal = (evenement) => {
-        if (evenement.repeat || !this.scene.isActive()) return;
+        if (evenement.repeat || !this.scene.isActive() || this.conversationsPlaine.active) return;
         if (evenement.key === 'F9') {
           evenement.preventDefault();
           if (this.etapeTour >= ETAPES_TOUR.coeurRecupere) return;
@@ -202,6 +213,10 @@ class SceneMonde extends Phaser.Scene {
   }
 
   agir(action) {
+    if (action === 'tendre-oreille') {
+      this.conversationsPlaine.ecouter();
+      return;
+    }
     this.joystick.lacher();
     this.poney.anims.stop();
     this.poney.setFrame(0);
@@ -209,6 +224,13 @@ class SceneMonde extends Phaser.Scene {
     if (action === 'stand-chichis') {
       if (this.standChichisAPortee()) {
         this.scene.launch('chichis', { refus: false });
+        this.scene.pause();
+      }
+      return;
+    }
+    if (action === 'ponton') {
+      if (this.jetskiAPortee()) {
+        this.scene.launch('ponton', { observer: false });
         this.scene.pause();
       }
       return;
@@ -371,6 +393,12 @@ class SceneMonde extends Phaser.Scene {
       Math.hypot(x - this.poney.x / ECHELLE, y - (this.poney.y + PIEDS.bas) / ECHELLE) <= rayon;
   }
 
+  jetskiAPortee() {
+    const { x, y, rayon } = JETSKI_PLAGE;
+    return !this.barriereKiff &&
+      Math.hypot(x - this.poney.x / ECHELLE, y - (this.poney.y + PIEDS.bas) / ECHELLE) <= rayon;
+  }
+
   acheterChichis() {
     if (!this.kichta || this.chichisAchetes) return false;
     this.kichta = false;
@@ -417,12 +445,14 @@ class SceneMonde extends Phaser.Scene {
       plumeDoreeRecuperee: this.plumeDoreeRecuperee,
       ferGraveRecupere: this.ferGraveRecupere,
       coffrePlageOuvert: this.coffrePlageOuvert,
+      horizonSuivant: this.horizonSuivant,
       kichta: this.kichta,
       chichisAchetes: this.chichisAchetes,
       lunettesCoeurEquipees: this.lunettesCoeurEquipees,
       galopEtoileDebloque: this.galopEtoileDebloque,
       galopEtoileActif: this.galopEtoileActif,
       etapeTour: this.etapeTour,
+      conversationsPlaineVues: [...this.conversationsPlaineVues],
       videurDistrait: this.videurDistrait
     });
     this.aBouge = false;
@@ -437,19 +467,26 @@ class SceneMonde extends Phaser.Scene {
   }
 
   update(temps, delta) {
+    if (this.conversationsPlaine.active) {
+      this.conversationsPlaine.actualiser(Math.min(delta, 50));
+      return;
+    }
     this.actualiserMusiqueVillage();
     this.animationsVillage.actualiser(delta);
     this.faune.actualiser(delta, this.poney);
     if (this.liberationStatue || this.statue.actualiser()) return;
     if (this.rencontres.active) return;
     this.ferGrave?.actualiser(this.poney, temps);
+    this.conversationsPlaine.actualiser(Math.min(delta, 50));
     const barriere = this.barriereKiff && Math.hypot(
       this.poney.x / ECHELLE - BARRIERE_KIFF.x,
       (this.poney.y + PIEDS.bas) / ECHELLE - BARRIERE_KIFF.y
     ) <= BARRIERE_KIFF.rayon ? BARRIERE_KIFF : null;
     const interaction = interactionVillage(this.poney, this.ferGraveRecupere) || barriere ||
       (this.coffrePlageAPortee() ? COFFRE_GRAND_CHAMPS : null) ||
-      (this.standChichisAPortee() ? STAND_CHICHIS : null);
+      (this.standChichisAPortee() ? STAND_CHICHIS : null) ||
+      (this.jetskiAPortee() ? JETSKI_PLAGE : null) ||
+      (this.conversationsPlaine.proche() ? TENDRE_OREILLE : null);
     this.hud.actualiser(interaction || (this.faune.lapinAPortee(this.poney) ? ATTRAPER_LAPIN : null));
     const dialogueOuvert = this.hud.message.visible;
 
@@ -467,10 +504,10 @@ class SceneMonde extends Phaser.Scene {
 
     // Le poney reste dans la carte et ne monte pas dans le ciel
     // Les deux directions sont testées à part : on glisse le long des murs
-    const limiteOuest = this.barriereKiff ? BARRIERE_KIFF.limite * ECHELLE : 30 - CARTE_OUEST * ECHELLE;
-    const nx = Phaser.Math.Clamp(p.x + x * pas, limiteOuest, CARTE_L * ECHELLE - 30);
+    const limiteOuest = this.barriereKiff ? BARRIERE_KIFF.limite * ECHELLE : BORD_CARTE.x - CARTE_OUEST * ECHELLE;
+    const nx = Phaser.Math.Clamp(p.x + x * pas, limiteOuest, CARTE_L * ECHELLE - BORD_CARTE.x);
     if (!estBloque(nx, p.y)) p.x = nx;
-    const ny = Phaser.Math.Clamp(p.y + y * pas, CIEL * ECHELLE, CARTE_H * ECHELLE - 30);
+    const ny = Phaser.Math.Clamp(p.y + y * pas, CIEL * ECHELLE, CARTE_H * ECHELLE - BORD_CARTE.bas);
     if (!estBloque(p.x, ny)) p.y = ny;
     this.actualiserProfondeur();
 
@@ -484,6 +521,8 @@ class SceneMonde extends Phaser.Scene {
     this.aBouge = true;
     this.chrono += delta;
     if (this.chrono >= 1000) this.sauver();
-    if (!dialogueOuvert) this.rencontres.avancer(Math.hypot(p.x - ancienX, p.y - ancienY));
+    const distance = Math.hypot(p.x - ancienX, p.y - ancienY);
+    this.conversationsPlaine.avancer(distance);
+    if (!dialogueOuvert) this.rencontres.avancer(distance);
   }
 }

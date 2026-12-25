@@ -66,8 +66,10 @@ class SceneSandwich extends Phaser.Scene {
       });
     };
     if (etape === 'replique') {
-      boutique.afficherDialogue(quete.reponseAccueil);
-      this.time.delayedCall(2000, annoncerCommande);
+      this.time.delayedCall(400, () => {
+        boutique.afficherDialogue(quete.reponseAccueil);
+        this.time.delayedCall(2000, annoncerCommande);
+      });
     } else {
       annoncerCommande();
     }

@@ -10,7 +10,13 @@ class SceneFiche extends Phaser.Scene {
     const monde = this.scene.get('monde');
     const sure = margesSures(this);
     const largeur = Math.min(L - sure.gauche - sure.droite - 30, 360);
-    const hauteur = 500;
+    const lignes = this.add.text(-largeur / 2 + 20, 215, FICHE_HEROS.lignes, {
+      fontFamily: 'Arial', fontSize: '15px', color: '#2b3a6b', lineSpacing: 6,
+      wordWrap: { width: largeur - 40 }
+    });
+    // Le panneau s'agrandit si les boutons débloqués prennent la place du texte.
+    const boutonsDebloques = [monde.galopEtoileDebloque, monde.coffrePlageOuvert].filter(Boolean).length;
+    const hauteur = Math.max(500, lignes.y + lignes.height + 14 + 55 * boutonsDebloques + 69);
     const echelle = Math.min(1, (H - sure.haut - sure.bas - 22) / hauteur);
     const panneau = this.add.container((L + sure.gauche - sure.droite) / 2,
       (H + sure.haut - sure.bas - hauteur * echelle) / 2).setScale(echelle);
@@ -27,15 +33,13 @@ class SceneFiche extends Phaser.Scene {
     const taille = 150 / heros.height; // 150 pixels de haut à l'écran
     heros.setScale(taille * 0.4);
     this.tweens.add({ targets: heros, scale: taille, duration: 350, ease: 'Back.easeOut' });
+    if (monde.coffrePlageOuvert) ajouterLunettesCoeur(this, heros);
 
     panneau.add(this.add.text(0, 185, FICHE_HEROS.nom, {
       fontFamily: 'Arial', fontSize: '22px', fontStyle: 'bold', color: '#6b3f9a'
     }).setOrigin(0.5));
 
-    panneau.add(this.add.text(-largeur / 2 + 20, 215, FICHE_HEROS.lignes, {
-      fontFamily: 'Arial', fontSize: '15px', color: '#2b3a6b', lineSpacing: 6,
-      wordWrap: { width: largeur - 40 }
-    }));
+    panneau.add(lignes);
 
     const bouton = (y, largeurBouton, libelle, action) => {
       const fond = this.add.rectangle(0, y, largeurBouton, 46, 0x7242b0).setInteractive();

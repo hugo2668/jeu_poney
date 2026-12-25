@@ -29,6 +29,24 @@ Aide Blizzard Belliqueux à récupérer les objets suivants :`,
 Mais ce petit vol lui a aussi réservé une surprise… En survolant le château, elle a repéré son cœur volé dans la dernière salle de la tour, au bout du tapis rouge !`
 };
 
+const QUETE_JETSKI = {
+  introduction: `Cœur retrouvé, cheveux au vent ! Pour fêter ça, Blizzard Belliqueux emprunte le jetski du ponton… sans trop demander la permission.
+
+Rejoins l’arrivée avant de boire la tasse !`,
+  consignes: 'Glisse ton doigt pour piloter. Un petit tap (ou le bouton) lance le turbo quand la jauge est pleine, et une figure en plein saut.',
+  clavier: 'Au clavier : flèches pour piloter, Espace pour l’action.',
+  conseils: {
+    bouees: 'Passe entre les bouées !',
+    tremplin: 'Fonce sur le tremplin !',
+    figure: 'Tape pour une figure !',
+    turbo: 'Turbo prêt : tape !'
+  },
+  victoire: 'Arrivée !',
+  repliqueVictoire: 'Même pas décoiffée. Le bandana n’a pas bougé d’un poil.',
+  defaite: 'À l’eau !',
+  repliqueDefaite: 'Blizzard rentre à la nage. Elle boude.'
+};
+
 const QUETE_STATUE = {
   objets: [
     { cle: 'plumeDoreeRecuperee', motif: 'plume', etiquette: 'Plume\ndorée', indice: 'Cherche la plume en Cessna.' },
@@ -79,16 +97,15 @@ const ETAPES_TOUR = Object.freeze({
 
 const ELEMENTS_TOUR = [
   { cle: 'gantsRecuperes', objectif: QUETE_ZEBRA.objectif, manque: 'Les gants de gardien chez Zebra' },
-  { cle: 'ticketParisRecupere', objectif: QUETE_PARIS.objectif, manque: 'Le ticket de déclaration de vol à Paris' },
+  { cle: 'ticketParisRecupere', objectif: QUETE_PARIS.objectif, manque: 'Un passage au guichet à Paris' },
   { cle: 'sandwichPret', objectif: QUETE_BOULANGERIE.objectif, manque: 'Le sandwich à la boulangerie' },
   { cle: 'porteServiceTrouvee', objectif: QUETE_CESSNA.element, manque: 'Un vol réussi en Cessna' }
 ];
 
 const QUETE_TOUR = {
-  accueil: 'Halt! Pas un sabot de plus. Je garde cette tour.',
-  echange: 'Blizzard montre son ticket de déclaration de vol et dit au gardien qu’elle a vu son cœur dans la salle au tapis rouge, au sommet de la tour. Elle lui tend le sandwich et les gants.',
-  autorisation: 'Moment mal… des gants de gardien en peau de crocodile ? Wunderbar ! Ton ticket est en règle. Je t’ouvre.',
-  accueilFouras: 'Tu dois trouver cette enigme pour passer à la prochaine pièce',
+  accueil: 'Halte ! Le château est fermé aux visiteurs.',
+  autorisation: 'Ah, ces gants sont pour moi ? Merci pour le sandwich aussi. Et tu as ton ticket ! Vas-y, tu peux entrer.',
+  accueilFouras: 'Tu dois trouver cette énigme pour passer à la prochaine pièce',
   enigme: `Son pouce est une clé qui ouvre les routes du monde.
 
 Il bâtit le théâtre, mais laisse à d'autres le soin d'y jouer.
@@ -99,10 +116,9 @@ Qui suis-je ?`,
   reponse: 'hugo',
   erreur: 'Raté, mon petit poney. Essaie encore !',
   enigmeResolue: 'Bien joué, Blizzard ! L’escalier est à toi.',
-  brim: 'Brim brim patapoum… tu peux passer.',
+  brim: 'Je suis Brr Brr Patapim',
   apresQuete: {
     fouras: 'Tu veux tirer sur mon doigt ?',
-    brim: 'Bombardino Crocodilo me manque…',
     videur: "Meme d'un carrefour je t'aurai recalé"
   },
   videur: {

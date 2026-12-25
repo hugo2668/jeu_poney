@@ -46,7 +46,8 @@ DECORS.forEach((d) => {
 });
 
 // Efface le fond à demi transparent de la planche et les petites taches
-function nettoyer(canvas) {
+// sansVoisins : efface aussi les morceaux des dessins voisins pris au bord du cadre
+function nettoyer(canvas, sansVoisins = false) {
   const ctx = canvas.getContext('2d');
   const { width: l, height: h } = canvas;
   const image = ctx.getImageData(0, 0, l, h);
@@ -54,6 +55,8 @@ function nettoyer(canvas) {
   for (let i = 0; i < l * h; i++) px[i * 4 + 3] = px[i * 4 + 3] >= 200 ? 255 : 0;
 
   const vu = new Uint8Array(l * h);
+  const auBord = [];
+  let plusGrande = 0;
   for (let depart = 0; depart < l * h; depart++) {
     if (vu[depart] || !px[depart * 4 + 3]) continue;
     const tache = [depart];
@@ -69,7 +72,14 @@ function nettoyer(canvas) {
       });
     }
     if (tache.length < 60) tache.forEach((i) => { px[i * 4 + 3] = 0; });
+    else if (sansVoisins) {
+      plusGrande = Math.max(plusGrande, tache.length);
+      if (tache.some((i) => i % l === 0 || i % l === l - 1)) auBord.push(tache);
+    }
   }
+  auBord.forEach((tache) => {
+    if (tache.length < plusGrande) tache.forEach((i) => { px[i * 4 + 3] = 0; });
+  });
   ctx.putImageData(image, 0, 0);
 }
 

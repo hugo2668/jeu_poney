@@ -45,6 +45,16 @@ class InterfaceJeu {
       if (this.proche?.appuiComplet) this.agir();
     });
 
+    // Espace ou Entrée : même effet que le bouton
+    const actionner = (evenement) => {
+      if (evenement.code !== 'Space' && evenement.code !== 'Enter') return;
+      if (!clavierDisponible(scene, evenement)) return;
+      evenement.preventDefault();
+      this.agir();
+    };
+    window.addEventListener('keydown', actionner);
+    scene.events.once('shutdown', () => window.removeEventListener('keydown', actionner));
+
     this.libelle = fixer(scene.add.text(0, 0, '', {
       fontFamily: 'Arial', fontSize: '16px', color: '#2b3a6b',
       backgroundColor: '#f8efff', padding: { x: 10, y: 6 }
@@ -117,12 +127,17 @@ class InterfaceJeu {
   }
 
   placerMessage({ width, height }) {
+    if (this.voixAncree) {
+      this.placerRepliqueAncree();
+      return;
+    }
     const sure = margesSures(this.scene);
     const largeurUtile = width - sure.gauche - sure.droite;
     const largeur = this.aparte ? Math.min(largeurUtile - 24, 420) : Math.min(largeurUtile - 24, 360);
     this.message.setWordWrapWidth(largeur - (this.aparte ? 32 : 24));
     const boutons = this.aparte?.boutons ?? [];
-    const espaceChoix = boutons.length * 42;
+    const auDessus = this.aparte?.auDessus;
+    const espaceChoix = auDessus ? 0 : boutons.length * 42;
     const hauteur = this.aparte ? Math.max(76, this.message.height + 28) + espaceChoix : 90;
     let y = height - 250;
     if (this.aparte) {
@@ -130,6 +145,14 @@ class InterfaceJeu {
       const debut = sure.haut + 12 + demi;
       const fin = Math.max(debut, this.libelle.y - 36 - demi);
       const { haut, bas, voix } = this.aparte.emprise();
+      if (auDessus) {
+        const x = sure.gauche + largeurUtile / 2;
+        y = Math.max(debut, haut - 8 - demi);
+        this.cadre.setPosition(x, y).setSize(largeur, hauteur);
+        this.message.setPosition(x, y);
+        boutons.forEach((bouton, i) => bouton.setPosition(x, bas + 25 + i * 42));
+        return;
+      }
       const centre = voix ?? (sure.haut + (height - sure.haut - sure.bas) * 0.38);
       const places = [];
       if (haut - 10 - demi >= debut) places.push(Phaser.Math.Clamp(centre, debut, Math.min(fin, haut - 10 - demi)));
@@ -141,7 +164,43 @@ class InterfaceJeu {
     boutons.forEach((bouton, i) => bouton.setPosition(this.cadre.x, y + hauteur / 2 - espaceChoix + 42 * i + 11));
   }
 
-  ouvrirAparte(nom, replique, emprise, fermer, ouvrirDialogue, choix = []) {
+  afficherRepliqueAncree(texte, voix) {
+    this.voixAncree = voix;
+    this.message.setFontSize(20).setLineSpacing(4).setText(texte);
+    this.cadre.setFillStyle(0xfff6e2).setStrokeStyle(5, 0x5a2d82);
+    this.montrerMessage(true);
+    this.placerRepliqueAncree();
+  }
+
+  placerRepliqueAncree() {
+    if (!this.voixAncree) return;
+    const { width } = this.scene.scale;
+    const marge = margesSures(this.scene);
+    const camera = this.scene.cameras.main;
+    const largeur = Math.min(290, width - marge.gauche - marge.droite - 24);
+    if (this.message.style.wordWrapWidth !== largeur - 28) this.message.setWordWrapWidth(largeur - 28);
+    const hauteur = this.message.height + 24;
+    const x = Phaser.Math.Clamp((this.voixAncree.x - camera.worldView.x) * camera.zoom,
+      marge.gauche + largeur / 2 + 8, width - marge.droite - largeur / 2 - 8);
+    const y = Math.max(marge.haut + hauteur / 2 + 8,
+      (this.voixAncree.getTopCenter().y - camera.worldView.y) * camera.zoom - hauteur / 2 - 8);
+    const point = camera.getWorldPoint(x, y);
+    this.cadre.setScrollFactor(1).setScale(1 / camera.zoom).setPosition(point.x, point.y).setSize(largeur, hauteur);
+    this.message.setScrollFactor(1).setScale(1 / camera.zoom).setPosition(point.x, point.y);
+  }
+
+  masquerRepliqueAncree() {
+    if (!this.voixAncree) return;
+    this.voixAncree = null;
+    this.cadre.setScrollFactor(0).setScale(1);
+    this.message.setScrollFactor(0).setScale(1);
+    this.message.setFontSize(16).setLineSpacing(0);
+    this.cadre.setFillStyle(0xf8efff).setStrokeStyle(4, 0x8e5bd1);
+    this.montrerMessage(false);
+    this.placerMessage(this.scene.scale);
+  }
+
+  ouvrirAparte(nom, replique, emprise, fermer, ouvrirDialogue, choix = [], auDessus = false) {
     const annonce = Boolean(nom);
     const boutons = choix.map(({ libelle, action }) => this.scene.add.text(0, 0, libelle, {
       fontFamily: 'Arial', fontSize: '16px', color: '#442956', backgroundColor: '#f0dff3',
@@ -152,7 +211,7 @@ class InterfaceJeu {
         this.agir();
         action?.();
       }));
-    this.aparte = { annonce, replique, emprise, fermer, ouvrirDialogue, boutons };
+    this.aparte = { annonce, replique, emprise, fermer, ouvrirDialogue, boutons, auDessus };
     this.message.setFontSize(20).setLineSpacing(4).setText(annonce ? `${nom} vient d’apparaître !` : replique);
     this.cadre.setFillStyle(0xfff6e2).setStrokeStyle(5, 0x5a2d82);
     this.placerMessage(this.scene.scale);

@@ -31,7 +31,7 @@ body {
   margin: 0 auto;
 }
 
-.vol-cessna, .mini-jeu-penalty {
+.vol-cessna, .mini-jeu-penalty, .mini-jeu-jetski {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -43,6 +43,88 @@ body {
 }
 
 .mini-jeu-penalty { border-color: #25172d; }
+.mini-jeu-jetski { border-color: #442956; }
+
+.horizon {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #28182f;
+}
+
+.horizon::backdrop { background: transparent; }
+.horizon[open] { display: grid; place-items: center; }
+.horizon-moon { background: #070d25; }
+
+.horizon-composition {
+  position: relative;
+  width: min(100vw, 46.153846vh);
+  width: min(100vw, 46.153846dvh);
+  aspect-ratio: 6 / 13;
+}
+
+.horizon-composition img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.horizon-replique {
+  position: absolute;
+  top: 28%;
+  left: 7%;
+  right: 7%;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 15px 16px;
+  border: 1px solid #e8c180;
+  border-radius: 20px 20px 12px 12px;
+  box-shadow: inset 0 0 0 3px #fff3d4, 0 8px 26px #55284655;
+  background: linear-gradient(155deg, #fff8e9, #f8e6bf);
+  color: #492733;
+  font: 500 clamp(17px, 5vw, 23px) / 1.36 Georgia, 'Times New Roman', serif;
+  text-align: center;
+  text-wrap: pretty;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.horizon-moon .horizon-replique {
+  top: 39%;
+  border-color: #bbc9e7;
+  border-radius: 11px;
+  color: #f0f3ff;
+  background: linear-gradient(155deg, #1d2c53, #101b39);
+  box-shadow: inset 0 0 0 3px #111c34, 0 8px 30px #04071699;
+}
+
+.horizon-retour {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ffefd9a0;
+  border-radius: 22px;
+  background: #22162ed6;
+  color: #fff9ec;
+  white-space: nowrap;
+  font: 500 14px Arial, sans-serif;
+}
+
+.horizon-moon .horizon-retour { background: #0e1838e6; border-color: #cedafa99; }
+.horizon-retour:focus-visible { outline: 2px solid #fff9ec; outline-offset: 3px; }
 
 .enigme {
   position: fixed;

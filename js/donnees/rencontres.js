@@ -36,6 +36,10 @@ const PERSONNAGES_RENCONTRES = [
     nom: 'Crapaud Lubrique', repliques: ['pardon mamoune']
   },
   {
+    cle: 'cillian-murphy', fichier: 'assets/cillian-murphy.png', cadre: [4, 3, 382, 867], hauteur: 105,
+    nom: 'Cillian Murphy', repliques: ["tu sais, pour rejoindre les Peakme Blinders, tu n'as pas besoin de coeur."]
+  },
+  {
     cle: 'desire-doue', fichier: 'assets/desire-doue.png', cadre: [0, 0, 255, 680], hauteur: 108,
     nom: 'Désiré Doué', repliques: ['Alors Blizzard, on se fait une séance de pénaltys ?'], invitation: 'penalty'
   }

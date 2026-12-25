@@ -1,0 +1,135 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #35b8c9;
+  font-family: Arial, sans-serif;
+  color: #fff;
+  /* Empêche le défilement, le zoom et la sélection sur iPhone */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#jeu { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.cache { display: none !important; }
+
+#hud {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  padding: 10px 14px 0;
+  pointer-events: none;
+  text-shadow: 0 2px 0 #442956, 0 0 4px #442956;
+}
+.ligne { display: flex; justify-content: space-between; align-items: flex-start; }
+#score { font: 800 34px/1 Georgia, serif; }
+#combo { min-height: 20px; margin-top: 4px; color: #ffe066; font-size: 16px; font-weight: 700; }
+.droite { text-align: right; }
+#vies { font-size: 22px; letter-spacing: 2px; text-shadow: none; }
+.boutons { margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end; }
+.boutons button {
+  pointer-events: auto;
+  width: 44px; height: 44px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #c9a0fff2;
+  color: #fff;
+  font-size: 17px;
+}
+#parcours {
+  height: 10px;
+  margin-top: 8px;
+  border: 2px solid #442956;
+  background: #fff5dc;
+}
+#parcours i { display: block; width: 0; height: 100%; background: linear-gradient(#ff8fbd 50%, #e0508f 50%); }
+
+/* Jauge de turbo : elle se remplit de bas en haut. */
+#btn-action {
+  position: fixed;
+  right: 18px;
+  bottom: 26px;
+  width: 92px; height: 92px;
+  overflow: hidden;
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: #604182d9;
+  color: #fff;
+  font: bold 17px Arial, sans-serif;
+  text-shadow: 0 2px 0 #442956;
+  touch-action: none;
+}
+#btn-action i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #e0508f; }
+#btn-action span { position: relative; }
+#btn-action.pret { color: #5a2d82; text-shadow: none; animation: pret .5s steps(2) infinite; }
+#btn-action.pret i { background: #ffc94d; }
+@keyframes pret { 50% { transform: scale(1.07); } }
+
+.ecran {
+  position: fixed; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 14px 12px;
+  background: #291b3e7a;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.panneau {
+  width: min(100%, 364px);
+  flex-shrink: 0;
+  padding: clamp(14px, 4.5vw, 20px);
+  border: 4px solid #442956;
+  background: #fff5dc;
+  color: #34273f;
+  box-shadow: inset 0 0 0 4px #cfabdc, 5px 7px #2416328c;
+}
+h1 {
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #deac80;
+  color: #442956;
+  font: bold clamp(23px, 6.6vw, 28px)/1.15 Georgia, serif;
+}
+p { font-size: 15px; line-height: 1.3; }
+.recit { white-space: pre-line; }
+.rangee { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+figure { padding: 4px 1px 5px; border: 2px solid #deac80; background: #f9e9cb; font-size: 13px; text-align: center; }
+.panneau canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+.consignes { display: flex; align-items: center; gap: 8px; margin: 9px 0; }
+.consignes canvas { flex: 0 0 48px; }
+.consignes p { font-size: 13px; }
+.consignes p + p { margin-top: 4px; }
+/* Sans clavier probable, l'aide correspondante ne prend pas de place. */
+#consignes-clavier { display: none; }
+@media (hover: hover) and (pointer: fine) { #consignes-clavier { display: block; } }
+
+.choix { display: flex; gap: 8px; margin-top: 12px; }
+.choix.colonne { flex-direction: column; }
+.principal {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px;
+  border: 3px solid #442956;
+  border-radius: 0;
+  background: #f0dff3;
+  color: #34273f;
+  font: bold 16px Arial, sans-serif;
+  box-shadow: inset 0 -4px #cfabdc;
+}
+.principal:active { background: #e6c9ef; }
+.principal:disabled { opacity: .45; }
+button:focus:not(:focus-visible) { outline: none; }
+button:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+
+#ecran-fin .panneau { text-align: center; }
+#score-final { margin: 10px 0 4px; color: #8e3f86; font: 800 46px/1 Georgia, serif; }
+#detail-final { font-size: 14px; }
+#record-final { margin-top: 6px; font-weight: bold; }

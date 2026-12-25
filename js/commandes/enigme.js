@@ -26,7 +26,9 @@ function creerFormulaireEnigme(scene, fermer, reussir) {
   formulaire.addEventListener('submit', (evenement) => {
     evenement.preventDefault();
     audioJeu.jouerClic();
-    if (champ.value.trim().toLowerCase() === QUETE_TOUR.reponse) {
+    // Le clavier du téléphone peut ajouter un espace ou un point.
+    const reponse = champ.value.toLowerCase().replace(/[\s.,;:!?]+/g, '');
+    if (reponse === QUETE_TOUR.reponse) {
       champ.blur();
       reussir();
       return;

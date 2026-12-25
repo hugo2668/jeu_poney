@@ -19,6 +19,10 @@ const ORIGINES_FAUNE = {
 const POSOIRS_FAUNE = [[55,205], [248,205], [168,286], [272,360], [118,399], [215,465], [100,564], [320,572]];
 const ATTRAPER_LAPIN = { action: 'attraper-lapin', libelle: 'Attraper le lapin' };
 
+function cadreMastication(age) {
+  return 6 + Math.floor(age * 4) % 3;
+}
+
 function solFauneLibre(x, y) {
   if (x < 30 || x > CARTE_L * ECHELLE - 30 || y < (CIEL + 8) * ECHELLE || y > CARTE_H * ECHELLE - 20) return false;
   const etang = Math.hypot((x / ECHELLE - 362) / 34, (y / ECHELLE - 334) / 17);
@@ -237,7 +241,7 @@ class FauneVillage {
       }
     }
     const cadre = court && (x !== sprite.x || y !== sprite.y) ? 2 + Math.floor(lapin.age * 11) % 4
-      : lapin.etat === 'broute' ? 6 + Math.floor(lapin.age * 4) % 3 : Math.floor(lapin.age * 2) % 2;
+      : lapin.etat === 'broute' ? cadreMastication(lapin.age) : Math.floor(lapin.age * 2) % 2;
     this.afficher(lapin, cadre, x, y, profondeurAuSol(y), x - sprite.x);
   }
 }

@@ -10,7 +10,7 @@ const TOUR = {
   fouras: { x: 176, y: 172, image: 'pere-fouras', echelle: 0.49, rayon: 63, action: 'enigme', libelle: 'Parler au Père Fouras' },
   passageSuivant: { x: 176, y: 151, rayon: 65, action: 'suivante', libelle: LIBELLE_PIECE_SUIVANTE },
   retour: { x: 176, y: 468, rayon: 46, action: 'precedente', libelle: 'Revenir à la pièce précédente' },
-  brim: { x: 230, y: 279, image: 'brim-brim-patapoum', echelle: 0.43, rayon: 57, action: 'brim', libelle: 'Parler à Brim Brim Patapoum' },
+  brim: { x: 230, y: 279, image: 'brim-brim-patapoum', echelle: 0.43, rayon: 57, action: 'brim', libelle: 'Parler à Brr Brr Patapim' },
   porteVideur: { x: 176, y: 221, rayon: 54, action: 'suivante', libelle: LIBELLE_PIECE_SUIVANTE },
   videur: { x: 176, y: 218, image: 'videur', echelle: 0.45, rayon: 61, action: 'videur', libelle: 'Parler au Videur du Pachamama' },
   coeur: { x: 176, y: 130, rayon: 48, action: 'coeur', libelle: 'Récupérer ton cœur', appuiComplet: true },

@@ -4,6 +4,13 @@ const DOSSIER_MUSIQUES = 'assets/Sound/music/';
 const MUSIQUE_VILLAGE = 'main-map';
 const MUSIQUE_PLAGE = 'plage';
 const DUREE_FONDU_MUSIQUE = 1;
+const SONS_HORIZON = {
+  sunset: ['sunset'],
+  moon: ['wearwolf1', 'wearwolf2', 'wearwolf3'],
+  cloche: ['Big_Cloche']
+};
+const NIVEAU_LOUPS_HORIZON = 1.2;
+const NIVEAU_CLOCHE_HORIZON = 0.336;
 const NIVEAU_BOUCLE_SABOTS_TERRE = 0.19;
 const EXTRAITS_SABOTS = {
   herbe: { cle: 'sabots-herbe', fichier: 'grass', debut: 0.411, duree: 0.127 },
@@ -24,8 +31,8 @@ const BRUITAGES_JEU = {
   erreur: ['Cartoon error sound.mp3', 0.29],
   objet: ['item-pickup.mp3', 0.32],
   objetQuete: ['item-pickup2.mp3', 0.32],
-  tirPenalty: ['Soccer ball kick.mp3', 0.32, 'seancePenalty'],
-  siffletPenalty: ['Referee whistle.mp3', 0.29, 'seancePenalty'],
+  tirPenalty: ['Soccer ball kick.mp3', 0.50, 'seancePenalty'],
+  siffletPenalty: ['Referee whistle.mp3', 0.09, 'seancePenalty'],
   mission: ['Game quest complete jingle.mp3', 0.39, 'recompense'],
   scintillement: ['Magical sparkle chime.mp3', 0.38, 'recompense'],
   hennissement: ['Funny horse neigh.mp3', 0.30],
@@ -180,6 +187,10 @@ class GestionnaireAudio {
     for (const [cle, [fichier]] of Object.entries(BRUITAGES_JEU)) {
       if (!this.cacheEffets.exists(cle)) scene.load.audio(cle, `assets/Sound/sfx/${fichier}`);
     }
+    for (const fichier of Object.values(SONS_HORIZON).flat()) {
+      const cle = `horizon-${fichier}`;
+      if (!this.cacheEffets.exists(cle)) scene.load.audio(cle, `assets/Sound/plage_horizon/${fichier}.mp3`);
+    }
   }
 
   jouerClic() {
@@ -319,6 +330,11 @@ class GestionnaireAudio {
         this.contexte = new ContexteAudio();
         this.gainMusique = this.contexte.createGain();
         this.gainMusique.connect(this.contexte.destination);
+        // La musique ne continue pas quand on change d'onglet ou d'application.
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) this.contexte.suspend().catch(() => {});
+          else this.reprendreContexte();
+        });
         // Safari peut suspendre le contexte après une interruption système.
         for (const evenement of ['pointerup', 'touchend', 'click', 'keydown']) {
           window.addEventListener(evenement, this.geste, { capture: true, passive: true });
@@ -337,8 +353,9 @@ class GestionnaireAudio {
     }
   }
 
-  choisirMusique(piste) {
-    if (piste === this.piste) return;
+  choisirMusique(piste, { sansFondu = false } = {}) {
+    if (sansFondu && (this.sortante || this.actuelle?.piste !== piste)) this.arreterMusiques();
+    else if (piste === this.piste) return;
     this.piste = piste;
     this.echec = null;
     if (!piste) {
@@ -349,10 +366,105 @@ class GestionnaireAudio {
     this.actualiserMusique();
   }
 
-  suspendreMusique(suspendue) {
+  suspendreMusique(suspendue, { fonduReprise = 0 } = {}) {
     this.suspendue = suspendue;
+    this.fonduReprise = fonduReprise;
     if (suspendue) this.arreterMusiques();
     else this.actualiserMusique();
+  }
+
+  jouerSonsHorizon(astre) {
+    const contexte = this.contexte;
+    if (!contexte) return;
+    this.reprendreContexte();
+    const sources = new Set();
+    let arrete = false;
+    const jouer = (fichiers, categorie, niveau, plafondCrete) => {
+      const volume = this.volume(categorie) * niveau;
+      if (arrete || !volume) return;
+      let debut = contexte.currentTime;
+      for (const fichier of fichiers) {
+        const tampon = this.cacheEffets?.get(`horizon-${fichier}`);
+        if (!tampon?.getChannelData) continue;
+        const source = contexte.createBufferSource();
+        const gain = contexte.createGain();
+        source.buffer = tampon;
+        gain.gain.value = volume;
+        if (plafondCrete !== undefined) {
+          let crete = 0;
+          for (let canal = 0; canal < tampon.numberOfChannels; canal++) {
+            for (const echantillon of tampon.getChannelData(canal)) {
+              crete = Math.max(crete, Math.abs(echantillon));
+            }
+          }
+          // Réserve une marge pour le chevauchement de la cloche et des vagues.
+          if (crete * volume > plafondCrete) gain.gain.value = plafondCrete / crete;
+        }
+        source.connect(gain).connect(contexte.destination);
+        const liberer = () => {
+          source.disconnect();
+          gain.disconnect();
+          sources.delete(source);
+        };
+        source.onended = liberer;
+        sources.add(source);
+        source.start(debut);
+        debut += tampon.duration;
+      }
+    };
+    if (astre === 'moon') jouer(SONS_HORIZON.moon, 'ambiance', NIVEAU_LOUPS_HORIZON, 0.48);
+    else jouer(SONS_HORIZON[astre], 'ambiance', 1);
+    return {
+      sonner: () => jouer(SONS_HORIZON.cloche, 'bruitages', NIVEAU_CLOCHE_HORIZON, 0.30),
+      arreter: () => {
+        arrete = true;
+        for (const source of sources) {
+          const liberer = source.onended;
+          source.onended = null;
+          source.stop();
+          liberer();
+        }
+      }
+    };
+  }
+
+  jouerVaguesHorizon() {
+    const contexte = this.contexte;
+    if (!contexte || !this.volume('ambiance')) return;
+    this.reprendreContexte();
+    // Deux rythmes de houle modulent un bruit filtré. L’enveloppe se raccorde à chaque boucle.
+    const duree = 24;
+    const tampon = contexte.createBuffer(1, duree * contexte.sampleRate, contexte.sampleRate);
+    const echantillons = tampon.getChannelData(0);
+    let grondement = 0;
+    for (let i = 0; i < echantillons.length; i++) {
+      const phase = i / echantillons.length * 2 * Math.PI;
+      const ecume = Math.random() * 2 - 1;
+      grondement = 0.985 * grondement + 0.015 * ecume;
+      const houle = Math.pow(.5 + .5 * Math.sin(phase * 4 + .45 * Math.sin(phase)), 2);
+      const raccord = Math.min(1, i / 512, (echantillons.length - 1 - i) / 512);
+      echantillons[i] = (grondement * 2.4 + ecume * .26) * (.22 + .78 * houle) * raccord;
+    }
+    const source = contexte.createBufferSource();
+    source.buffer = tampon;
+    source.loop = true;
+    const filtre = contexte.createBiquadFilter();
+    filtre.type = 'lowpass';
+    filtre.frequency.value = 1050;
+    const gain = contexte.createGain();
+    source.connect(filtre).connect(gain).connect(contexte.destination);
+    const debut = contexte.currentTime;
+    gain.gain.setValueAtTime(0, debut);
+    gain.gain.linearRampToValueAtTime(this.volume('ambiance') * .85, debut + .9);
+    source.start();
+    return {
+      arreter: () => {
+        source.stop();
+        source.disconnect();
+        filtre.disconnect();
+        gain.disconnect();
+      }
+    };
   }
 
   async actualiserMusique() {
@@ -385,8 +497,10 @@ class GestionnaireAudio {
 
   jouerMusique(piste, tampon) {
     const debut = this.contexte.currentTime;
-    const niveau = piste === 'penalty' ? 0.5 : piste === MUSIQUE_PLAGE ? 0.9 : 1;
+    const niveau = piste === 'penalty' ? 0.43 : piste === MUSIQUE_PLAGE ? 0.9 : 1;
     const sortante = this.actuelle;
+    const fonduReprise = this.fonduReprise;
+    this.fonduReprise = 0;
     const entreVillageEtPlage = sortante && sortante.piste !== piste &&
       [sortante.piste, piste].every((cle) => cle === MUSIQUE_VILLAGE || cle === MUSIQUE_PLAGE);
     const fin = debut + (entreVillageEtPlage ? 3 : DUREE_FONDU_MUSIQUE);
@@ -397,7 +511,10 @@ class GestionnaireAudio {
     source.buffer = tampon;
     source.loop = true;
     source.connect(gain).connect(this.gainMusique);
-    gain.gain.setValueAtTime(sortante ? 0 : niveau, debut);
+    gain.gain.setValueAtTime(sortante || fonduReprise ? 0 : niveau, debut);
+    if (!sortante && fonduReprise) {
+      gain.gain.linearRampToValueAtTime(niveau, debut + fonduReprise);
+    }
     source.start(debut, position);
     this.actuelle = { piste, source, gain, debut, position, niveau };
 
