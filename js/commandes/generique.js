@@ -1,3 +1,14 @@
+const VIDEO_GENERIQUE = 'assets/videos/generique-fin-mobile.mp4';
+let videoGenerique;
+
+function prechargerGenerique() {
+  if (videoGenerique) return;
+  videoGenerique = document.createElement('video');
+  videoGenerique.playsInline = true;
+  videoGenerique.preload = 'auto';
+  videoGenerique.src = VIDEO_GENERIQUE;
+}
+
 function jouerGenerique(scene, { apercuLocal = false } = {}) {
   audioJeu.jouerBruitages('scintillement', 'mission');
   audioJeu.quitterAmbiancesVillage();
@@ -12,7 +23,9 @@ function jouerGenerique(scene, { apercuLocal = false } = {}) {
   ecran.setAttribute('aria-modal', 'true');
   ecran.setAttribute('aria-label', 'Générique de fin');
 
-  const video = document.createElement('video');
+  prechargerGenerique();
+  const video = videoGenerique;
+  videoGenerique = null;
   const volume = audioJeu.volume('musique') * 0.5;
   video.muted = volume === 0;
   video.setAttribute('playsinline', '');
@@ -117,7 +130,6 @@ function jouerGenerique(scene, { apercuLocal = false } = {}) {
   scene.events.once('shutdown', nettoyer);
   if (apercuLocal) scene.events.once('resume', nettoyer);
 
-  video.src = 'assets/videos/generique-fin.mp4';
   // Garder cet appel dans la pile de l'événement natif « touchend » pour le son sur Safari.
   lire();
 }

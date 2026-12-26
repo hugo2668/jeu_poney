@@ -25,27 +25,9 @@ function preparerMotifStatue(scene, cle, lignes, couleurs) {
 }
 
 class StatuePrince {
-  static charger(scene) {
-    if (!scene.textures.exists('prince-fortune')) {
-      scene.load.image('prince-fortune-source', 'assets/statue_crush.png');
-    }
-  }
-
   constructor(scene) {
     this.scene = scene;
     this.finRecueillement = 0;
-    if (!scene.textures.exists('prince-fortune')) {
-      const source = scene.textures.get('prince-fortune-source').getSourceImage();
-      const image = scene.textures.createCanvas('prince-fortune', 112, PRINCE.hauteur);
-      const ctx = image.getContext();
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(source, 203, 10, 617, 1514, 18, 0, 76, PRINCE.hauteur);
-      dessinerPlaqueVillage(ctx, 56, PRINCE.hauteur - 13, {
-        texte: 'Prince Fortuné', bois: '#653d2d', liseret: '#efbf60'
-      }, 14);
-      image.refresh();
-      scene.textures.remove('prince-fortune-source');
-    }
     this.image = scene.add.image(PRINCE.x * ECHELLE, PRINCE.y * ECHELLE, 'prince-fortune')
       .setOrigin(0.5, 1).setScale(1.2).setDepth(profondeurAuSol(PRINCE.y * ECHELLE));
     this.empreintes = QUETE_STATUE.objets.map(({ motif }, i) =>

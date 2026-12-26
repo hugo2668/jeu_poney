@@ -58,8 +58,10 @@ class SceneSandwich extends Phaser.Scene {
         appuiComplet: true,
         boutons: [
           { libelle: 'Préparer le sandwich', action: () => {
-            boutique.scene.restart({ cuisine: true, retour: { ...boutique.position } });
-            this.scene.stop();
+            changerScene(this, () => {
+              boutique.scene.restart({ cuisine: true, retour: { ...boutique.position } });
+              this.scene.stop();
+            }, { charger: () => preparerBoulangerie(true) });
           } },
           { libelle: 'Plus tard', action: fermer }
         ]

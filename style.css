@@ -306,6 +306,7 @@ body {
 }
 
 #tourner {
+  z-index: 5;
   display: none;
   position: fixed;
   inset: 0;

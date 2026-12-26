@@ -5,12 +5,26 @@ class SceneTitre extends Phaser.Scene {
     super('titre');
   }
 
-  preload() {
-    audioJeu.chargerBruitages(this);
-    this.load.image('titre', 'assets/accueil-carlaland.png');
+  create() {
+    if (this.textures.exists('titre')) {
+      this.afficher();
+      return;
+    }
+    const progression = document.querySelector('#progression-initiale');
+    if (progression) progression.value = 2;
+    ressourcesJeu.texture('titre', IMAGE_ACCUEIL).then(() => {
+      this.afficher();
+      ressourcesJeu.apresRendu().then(finirChargementInitial).then(() => {
+        ressourcesJeu.precharger(preparerVillage());
+        ressourcesJeu.precharger(audioJeu.chargerBruitages(['clic']));
+      });
+    }).catch((erreur) => {
+      console.error(erreur);
+      debutJeuEnErreur();
+    });
   }
 
-  create() {
+  afficher() {
     audioJeu.choisirMusique(null);
     const L = this.scale.width;
     const H = this.scale.height;
@@ -33,9 +47,17 @@ class SceneTitre extends Phaser.Scene {
       if (parti) return;
       parti = true;
       audioJeu.demarrer(this.sound);
-      this.cameras.main.fadeOut(300);
-      this.cameras.main.once('camerafadeoutcomplete',
-        () => this.scene.start('monde', { continuer, introduction: !continuer }));
+      const sauvegarde = continuer ? lireSauvegarde() : null;
+      changerScene(this, () => this.scene.start('monde', { continuer, introduction: !continuer }), {
+        charger: async () => {
+          await preparerVillage();
+          if (sauvegarde?.etapeTour === ETAPES_TOUR.coeurRecupere && sauvegarde.x < LIMITE_ATTENTE_KIFF) {
+            await preparerPlage();
+          } else if (sauvegarde?.coffrePlageOuvert) {
+            await preparerLunettes();
+          }
+        }
+      }).finally(() => { parti = false; });
     };
 
     const bouton = (fractionHauteur, mot, action) => {
@@ -91,7 +113,7 @@ class SceneTitre extends Phaser.Scene {
     bouton(0.35, 'Continuer', sauvegarde ? () => demarrer(true) : null);
 
     // Si la taille de l'écran change, on redessine l'écran titre
-    const redessiner = () => this.scene.restart();
+    const redessiner = () => { if (!parti) this.scene.restart(); };
     this.scale.on('resize', redessiner);
     this.events.once('shutdown', () => this.scale.off('resize', redessiner));
   }

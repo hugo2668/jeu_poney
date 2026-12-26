@@ -13,6 +13,7 @@
   }
   if (!window.Phaser) {
     $('annonce').textContent = 'Phaser n’a pas chargé. Vérifie ta connexion et recharge la page.';
+    window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin);
     return;
   }
 
@@ -38,14 +39,15 @@
     preload() {
       this.load.image('vue-tir', 'assets/terrain-tir.jpg');
       this.load.image('vue-garde', 'assets/terrain-garde.jpg');
-      this.load.image('blizzard', '../../assets/blizzard.png');
-      this.load.image('desire', '../../assets/desire-doue.png');
+      this.load.image('blizzard', '../../assets/blizzard.webp');
+      this.load.image('desire', '../../assets/desire-doue.webp');
       this.load.on('loaderror', () => { this.chargementEchoue = true; });
     }
 
     create() {
       if (this.chargementEchoue) {
         $('annonce').textContent = 'Le terrain ou un sprite n’a pas chargé. Recharge la page.';
+        window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin);
         return;
       }
       this.vue = this.add.container(0, 0);
@@ -68,6 +70,8 @@
         }
       });
       this.observation.observe($('terrain'));
+      if (window.parent !== window) this.game.events.once(Phaser.Core.Events.POST_RENDER, () =>
+        window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin));
     }
 
     creerBallon() {

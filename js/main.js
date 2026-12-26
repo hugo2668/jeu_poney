@@ -2,7 +2,7 @@
 const config = {
   type: Phaser.AUTO,
   parent: 'jeu',
-  backgroundColor: '#8fd46a',
+  backgroundColor: '#2b1b4a',
   pixelArt: true, // garde les pixels bien nets quand on agrandit
   scale: {
     mode: Phaser.Scale.RESIZE, // le jeu prend toute la taille de la zone
@@ -10,6 +10,9 @@ const config = {
     height: '100%'
   },
   callbacks: {
+    preBoot(jeu) {
+      ressourcesJeu.jeu = jeu;
+    },
     postBoot(jeu) {
       // Une rotation peut changer la taille du conteneur après le calcul de Phaser.
       const observateur = new ResizeObserver(() => {
@@ -22,10 +25,7 @@ const config = {
       jeu.events.once('destroy', () => observateur.disconnect());
     }
   },
-  scene: [SceneTitre, SceneMonde, SceneChateau, SceneFiche, ScenePause, SceneObjectif,
-    SceneCessna, SceneJetski, ScenePonton, ScenePenalty, SceneBoulangerie, SceneSandwich, SceneZebra, SceneDialogueZebra,
-    SceneParis, SceneDialogueParis, SceneVolParis, SceneDialoguePerpigrand, SceneStatue, SceneChasseLapin, SceneTresorPlage,
-    SceneChichis] // la 1re démarre
+  scene: [SceneTitre]
 };
 
-new Phaser.Game(config);
+if (typeof Phaser !== 'undefined') new Phaser.Game(config);

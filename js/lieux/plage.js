@@ -1,4 +1,6 @@
 const LARGEUR_COTE = 160;
+const LIMITE_DECOR_OUEST = -120; // joint des deux textures du terrain, en pixels de carte
+const LIMITE_ATTENTE_KIFF = -15; // position de BB avant que le bord du décor ouest puisse entrer à l’écran
 const DECALAGE_COTE = LARGEUR_COTE - CARTE_OUEST;
 const PONTON_PLAGE = { x: -155 + DECALAGE_COTE, y: 381, largeur: 47, hauteur: 33 };
 const COFFRE_GRAND_CHAMPS = { x: DECALAGE_COTE - 116, y: 295, rayon: 23,
@@ -111,13 +113,6 @@ ZONES_SOLIDES.push({
   haut: STAND_CHICHIS.y - 16, bas: STAND_CHICHIS.y
 });
 
-function chargerPlage(scene) {
-  if (scene.textures.exists('cote-grand-champs')) return;
-  scene.load.image('tuiles-plage', 'assets/plage/tileset-plage.png');
-  scene.load.image('decor-plage', 'assets/plage/decor-plage.png');
-  scene.load.image('foret-plage', 'assets/plage/asset-plage-pin-chichi-coffre.png');
-}
-
 function echantillonPlage(source, cadre, largeur, hauteur) {
   const canvas = document.createElement('canvas');
   canvas.width = largeur;
@@ -210,53 +205,37 @@ function poserSousBoisKiff(scene) {
     .setOrigin(0.5, 1).setDepth(0.45));
 }
 
-function poserPlage(scene) {
-  if (!scene.textures.exists('cote-grand-champs')) {
-    preparerCotePlage(scene);
-    preparerSolSousBois(scene);
-    for (const [nom, [cle, cadre, largeur]] of Object.entries(PIECES_PLAGE)) {
-      const l = Math.round(largeur * ECHELLE);
-      const h = Math.round(l * cadre[3] / cadre[2]);
-      const source = scene.textures.get(cle).getSourceImage();
-      const morceau = echantillonPlage(source, cadre, cadre[2], cadre[3]);
-      nettoyer(morceau, true);
-      const texture = scene.textures.createCanvas('plage-' + nom, l, h);
-      const ctx = texture.getContext();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(morceau, 0, 0, l, h);
-      texture.refresh();
-    }
-    scene.textures.remove('tuiles-plage');
-    scene.textures.remove('decor-plage');
-    scene.textures.remove('foret-plage');
+function poserPlage(scene, proche) {
+  if (!proche) {
+    poserSousBoisKiff(scene);
+    const coffre = COFFRE_GRAND_CHAMPS;
+    scene.coffrePlage = scene.add.image(coffre.x * ECHELLE, coffre.y * ECHELLE,
+      scene.coffrePlageOuvert ? 'plage-coffreOuvert' : 'plage-coffreFerme')
+      .setOrigin(0.5, 1).setDepth(profondeurAuSol(coffre.y * ECHELLE));
+    const stand = STAND_CHICHIS;
+    scene.add.image(stand.x * ECHELLE, stand.y * ECHELLE, 'plage-standChichis')
+      .setOrigin(0.5, 1).setDepth(profondeurAuSol(stand.y * ECHELLE));
+    scene.add.image(-CARTE_OUEST * ECHELLE, CIEL * ECHELLE, 'cote-grand-champs')
+      .setOrigin(0).setScale(ECHELLE).setDepth(0.15);
+    scene.add.image(PONTON_PLAGE.x * ECHELLE, PONTON_PLAGE.y * ECHELLE, 'plage-ponton')
+      .setOrigin(0).setDisplaySize(PONTON_PLAGE.largeur * ECHELLE, PONTON_PLAGE.hauteur * ECHELLE).setDepth(0.4);
+    poserJetski(scene);
   }
-  poserSousBoisKiff(scene);
-  const coffre = COFFRE_GRAND_CHAMPS;
-  scene.coffrePlage = scene.add.image(coffre.x * ECHELLE, coffre.y * ECHELLE,
-    scene.coffrePlageOuvert ? 'plage-coffreOuvert' : 'plage-coffreFerme')
-    .setOrigin(0.5, 1).setDepth(profondeurAuSol(coffre.y * ECHELLE));
-  const stand = STAND_CHICHIS;
-  scene.add.image(stand.x * ECHELLE, stand.y * ECHELLE, 'plage-standChichis')
-    .setOrigin(0.5, 1).setDepth(profondeurAuSol(stand.y * ECHELLE));
-  scene.add.image(-CARTE_OUEST * ECHELLE, CIEL * ECHELLE, 'cote-grand-champs')
-    .setOrigin(0).setScale(ECHELLE).setDepth(0.15);
-  scene.add.image(PONTON_PLAGE.x * ECHELLE, PONTON_PLAGE.y * ECHELLE, 'plage-ponton')
-    .setOrigin(0).setDisplaySize(PONTON_PLAGE.largeur * ECHELLE, PONTON_PLAGE.hauteur * ECHELLE).setDepth(0.4);
-  poserJetski(scene);
-  for (const [nom, x, y] of [...DECORS_PLAGE, ...DECORS_CHEMIN_KIFF]) {
+  const decors = proche ? DECORS_CHEMIN_KIFF : [...DECORS_PLAGE, ...DECORS_CHEMIN_KIFF];
+  for (const [nom, x, y] of decors) {
+    if ((x >= LIMITE_DECOR_OUEST) !== proche) continue;
     const arbre = nom.startsWith('arbre_');
     const image = scene.add.image(x * ECHELLE, y * ECHELLE, (arbre ? 'decor_' : 'plage-') + nom)
       .setOrigin(0.5, 1).setDepth(profondeurAuSol(y * ECHELLE));
     if (arbre) image.setScale(0.72);
   }
-  for (const [x, y, nom] of [[9, 302, 'Chemin du Kiff'], [DECALAGE_COTE - 102, 390, 'Plage de Grand-Champs']]) {
-    const profondeur = profondeurAuSol(y * ECHELLE);
-    scene.add.image(x * ECHELLE, y * ECHELLE, 'decor_panneau').setOrigin(0.5, 1).setDepth(profondeur);
-    scene.add.text(x * ECHELLE, y * ECHELLE - 38, nom, {
-      fontFamily: 'Georgia', fontSize: '12px', fontStyle: 'bold', color: '#fff1cf',
-      backgroundColor: '#634333', padding: { x: 5, y: 3 }
-    }).setOrigin(0.5, 1).setDepth(profondeur + 0.000001);
-  }
+  const [x, y, nom] = proche ? [9, 302, 'Chemin du Kiff'] : [DECALAGE_COTE - 102, 390, 'Plage de Grand-Champs'];
+  const profondeur = profondeurAuSol(y * ECHELLE);
+  scene.add.image(x * ECHELLE, y * ECHELLE, 'decor_panneau').setOrigin(0.5, 1).setDepth(profondeur);
+  scene.add.text(x * ECHELLE, y * ECHELLE - 38, nom, {
+    fontFamily: 'Georgia', fontSize: '12px', fontStyle: 'bold', color: '#fff1cf',
+    backgroundColor: '#634333', padding: { x: 5, y: 3 }
+  }).setOrigin(0.5, 1).setDepth(profondeur + 0.000001);
 }
 
 function animerDegustationChichis(scene) {

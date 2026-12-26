@@ -11,7 +11,7 @@ class SceneCessna extends Phaser.Scene {
     const vol = document.createElement('iframe');
     vol.className = 'vol-cessna';
     vol.title = 'Vol en Cessna';
-    vol.src = 'mini-jeux/cessna/index.html';
+    vol.src = 'mini-jeux/cessna/index.html' + REVISION_JEU;
     vol.volumeBruitages = () => audioJeu.volume('bruitages');
     vol.jouerClic = () => audioJeu.jouerClic();
     // Le résultat du vol peut afficher la découverte dès qu'elle est enregistrée.
@@ -26,8 +26,10 @@ class SceneCessna extends Phaser.Scene {
     const revenir = (event) => {
       if (event.origin !== window.location.origin || event.source !== vol.contentWindow) return;
       if (event.data !== 'cessna-retour-aerodrome') return;
-      this.scene.stop();
-      this.scene.resume('monde');
+      changerScene(this, () => {
+        this.scene.stop();
+        this.scene.resume('monde');
+      });
     };
 
     window.addEventListener('message', revenir);
@@ -35,6 +37,7 @@ class SceneCessna extends Phaser.Scene {
       window.removeEventListener('message', revenir);
       vol.remove();
     });
+    attendreMiniJeu(this, vol);
     this.scale.parent.append(vol);
   }
 }

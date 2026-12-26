@@ -40,16 +40,23 @@ const YEUX_GALOP = [[102, 36], [101, 35], [103, 34], [102, 36]];
 function ajouterLunettesCoeur(scene, poney = scene.poney) {
   const monde = scene.scene.get('monde');
   const portrait = poney.texture.key === 'heros';
-  const lunettes = scene.add.image(0, 0, portrait ? 'plage-lunettesPortrait' : 'plage-lunettesProfil')
-    .setOrigin(portrait ? .41 : .51, portrait ? .53 : .49).setVisible(false);
+  const cle = portrait ? 'plage-lunettesPortrait' : 'plage-lunettesProfil';
   const decor = poney.parentContainer;
-  if (decor) decor.add(lunettes);
+  let lunettes;
 
   const actualiser = () => {
     const oeil = portrait ? [64, 86] : poney.texture.key === 'galop' ? YEUX_GALOP[poney.frame.name] : null;
     const equipees = monde.coffrePlageOuvert && monde.lunettesCoeurEquipees && poney.visible && Boolean(oeil);
-    lunettes.setVisible(equipees);
-    if (!equipees) return;
+    if (!equipees) {
+      lunettes?.setVisible(false);
+      return;
+    }
+    if (!lunettes) {
+      if (!scene.textures.exists(cle)) return;
+      lunettes = scene.add.image(0, 0, cle).setOrigin(portrait ? .41 : .51, portrait ? .53 : .49);
+      if (decor) decor.add(lunettes);
+    }
+    lunettes.setVisible(true);
     const orientation = poney.flipX ? -1 : 1;
     const [x, y] = oeil;
     lunettes.setPosition(

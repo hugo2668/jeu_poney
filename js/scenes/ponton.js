@@ -30,19 +30,25 @@ class ScenePonton extends Phaser.Scene {
     super('ponton');
   }
 
-  create({ observer = false } = {}) {
+  create({ illustration } = {}) {
     const monde = this.scene.get('monde');
     const revenir = () => {
       this.scene.stop();
       this.scene.resume('monde');
     };
-    if (!observer) {
+    if (!illustration) {
+      ressourcesJeu.precharger(preparerHorizon(monde.horizonSuivant));
       creerPanneau(this, {
         titre: 'Ponton',
         appuiComplet: true,
         boutons: [
-          { libelle: 'Faire du jet-ski', action: () => this.scene.start('jetski') },
-          { libelle: 'Observer l’horizon', action: () => this.scene.restart({ observer: true }) },
+          { libelle: 'Faire du jet-ski', action: () => lancerMiniJeu(this, 'jetski') },
+          { libelle: 'Observer l’horizon', action: () => {
+            let image;
+            changerScene(this, () => this.scene.restart({ illustration: image }), {
+              charger: async () => { image = await preparerHorizon(monde.horizonSuivant); }
+            });
+          } },
           { libelle: 'Retour', action: revenir }
         ]
       });
@@ -52,10 +58,10 @@ class ScenePonton extends Phaser.Scene {
     const astre = monde.horizonSuivant;
     monde.horizonSuivant = astre === 'sunset' ? 'moon' : 'sunset';
     monde.sauver(true);
-    this.observer(astre, revenir);
+    this.observer(astre, revenir, illustration);
   }
 
-  observer(astre, revenir) {
+  observer(astre, revenir, illustration) {
     audioJeu.quitterAmbiancesVillage();
     audioJeu.suspendreMusique(true);
     const sons = audioJeu.jouerSonsHorizon(astre);
@@ -66,8 +72,7 @@ class ScenePonton extends Phaser.Scene {
     ecran.setAttribute('aria-label', 'Observer l’horizon');
     const composition = document.createElement('div');
     composition.className = 'horizon-composition';
-    const illustration = document.createElement('img');
-    illustration.src = `assets/plage/${astre}.png`;
+    ecran.animate({ opacity: [0, 1] }, { duration: animationReduite.matches ? 0 : 210, easing: 'ease-out' });
     illustration.alt = astre === 'sunset' ? 'Blizzard Belliqueux contemple le coucher de soleil depuis le ponton.'
       : 'Blizzard Belliqueux contemple la pleine lune depuis le ponton.';
     const fenetre = document.createElement('p');
@@ -122,10 +127,6 @@ class ScenePonton extends Phaser.Scene {
     ecran.addEventListener('cancel', (event) => {
       event.preventDefault();
       quitter();
-    });
-    illustration.decode().catch(() => {}).then(() => {
-      if (ferme) return;
-      composition.animate({ opacity: [0, 1] }, { duration: FONDU_HORIZON, easing: 'ease-in-out' });
     });
     minuterie = this.time.delayedCall(ATTENTE_HORIZON, afficher);
 

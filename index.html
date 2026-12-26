@@ -11,72 +11,89 @@
   <meta property="og:type" content="website">
   <meta property="og:description" content="Aide Blizzard Belliqueux à retrouver son cœur volé dans le TrotTrobus.">
   <meta name="twitter:title" content="jeu_poney">
-  <link rel="icon" href="assets/blizzard.png">
+  <link rel="icon" href="assets/blizzard.webp">
   <link rel="apple-touch-icon" href="assets/blizzard.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="assets/accueil-carlaland.webp">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1b4a; }
+    #jeu { position: fixed; inset: 0; max-width: 500px; margin: auto; }
+    #tourner { display: none; }
+    #chargement-initial, #transition-jeu {
+      position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
+    }
+    #chargement-initial {
+      background: radial-gradient(ellipse at 50% 20%, #faf0ff, #ead7f7 55%, #cbb0e9);
+      color: #442956; text-align: center;
+    }
+    .chargement-cadre {
+      box-sizing: border-box; width: min(80%, 310px); padding: 18px 22px 24px;
+      background: #fcf0fc; border: 4px solid #674781;
+      box-shadow: inset 0 0 0 4px #efdaf4, 6px 6px 0 #af8dcd;
+    }
+    .chargement-cadre p { margin: 11px 0 12px; font: bold 15px/1.35 ui-monospace, monospace; }
+    .chargement-bb {
+      display: block; width: 132px; height: 108px; margin: auto;
+      /* Les quatre poses de BB sont intégrées pour être visibles dès le premier affichage. */
+      background: url(data:image/webp;base64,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) 0 0 / 528px 108px no-repeat;
+      image-rendering: pixelated; animation: pas-bb 445ms steps(4) infinite;
+    }
+    @keyframes pas-bb { to { background-position: -528px 0; } }
+    #progression-initiale {
+      display: block; box-sizing: border-box; width: 100%; height: 15px;
+      appearance: none; -webkit-appearance: none; border: 2px solid #674781;
+      border-radius: 0; overflow: hidden; background: #e7d3f0; color: #8251ab;
+    }
+    #progression-initiale::-webkit-progress-bar { background: #e7d3f0; }
+    #progression-initiale::-webkit-progress-value { background: #8251ab; transition: width 150ms ease; }
+    #progression-initiale::-moz-progress-bar { background: #8251ab; }
+    #transition-jeu { background: #08060b; color: #fff3e4; text-align: center; }
+    #transition-jeu[hidden] { display: none; }
+    #transition-jeu .chargement-bb { visibility: hidden; transform: scale(.65); }
+    #transition-jeu.attente .chargement-bb { visibility: visible; }
+    .transition-erreur { position: absolute; padding: 20px; font: 16px/1.4 Arial, sans-serif; }
+    #chargement-initial button, #transition-jeu button {
+      min-height: 44px; margin-top: 12px; padding: 0 16px;
+      border: 2px solid #674781; background: #fcf0fc; color: #442956; font: bold 15px Arial, sans-serif;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chargement-bb { animation: none; }
+    }
+  </style>
 </head>
 <body>
-  <div id="jeu"></div>
+  <div id="jeu">
+    <div id="chargement-initial">
+      <div class="chargement-cadre">
+        <span class="chargement-bb" aria-hidden="true"></span>
+        <p id="texte-chargement">Chargement de l'aventure…</p>
+        <progress id="progression-initiale" aria-labelledby="texte-chargement" value="0" max="3"></progress>
+        <button id="reessayer-chargement" type="button" hidden>Réessayer</button>
+      </div>
+    </div>
+    <div id="transition-jeu" hidden>
+      <span class="chargement-bb" aria-hidden="true"></span>
+      <div class="transition-erreur" role="status" hidden>
+        Le décor n’a pas pu se charger.<br><button type="button">Retour</button>
+      </div>
+    </div>
+  </div>
   <div id="tourner">Tiens ton téléphone en portrait 🔄</div>
 
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-  <script src="js/lieux/decor.js"></script>
-  <script src="js/lieux/batiments.js"></script>
-  <script src="js/lieux/batiments_images.js"></script>
-  <script src="js/lieux/village.js"></script>
-  <script src="js/lieux/riviere.js"></script>
-  <script src="js/lieux/animations-village.js"></script>
-  <script src="js/lieux/faune.js"></script>
-  <script src="js/lieux/terrain.js"></script>
-  <script src="js/lieux/plage.js"></script>
-  <script src="js/lieux/jetski.js"></script>
-  <script src="js/lieux/cadrage-salle.js"></script>
-  <script src="js/lieux/zebra.js"></script>
-  <script src="js/lieux/paris.js"></script>
-  <script src="js/lieux/chateau.js"></script>
-  <script src="js/donnees/decors.js"></script>
-  <script src="js/lieux/vegetation.js"></script>
-  <script src="js/lieux/motifs-dores.js"></script>
-  <script src="js/lieux/vol-cessna.js"></script>
-  <script src="js/lieux/statue.js"></script>
-  <script src="js/personnages/poney.js"></script>
-  <script src="js/personnages/galop-etoile.js"></script>
-  <script src="js/commandes/joystick.js"></script>
-  <script src="js/commandes/interface.js"></script>
-  <script src="js/commandes/panneau.js"></script>
-  <script src="js/commandes/enigme.js"></script>
-  <script src="js/commandes/audio.js"></script>
-  <script src="js/commandes/ambiances-village.js"></script>
-  <script src="js/commandes/sabots.js"></script>
-  <script src="js/commandes/reglages-audio.js"></script>
-  <script src="js/commandes/generique.js"></script>
-  <script src="js/donnees/personnage.js"></script>
-  <script src="js/donnees/sauvegarde.js"></script>
-  <script src="js/donnees/quetes.js"></script>
-  <script src="js/donnees/interactions.js"></script>
-  <script src="js/donnees/rencontres.js"></script>
-  <script src="js/lieux/rencontres.js"></script>
-  <script src="js/lieux/conversations-plaine.js"></script>
-  <script src="js/scenes/titre.js"></script>
-  <script src="js/scenes/monde.js"></script>
-  <script src="js/scenes/statue.js"></script>
-  <script src="js/scenes/fiche.js"></script>
-  <script src="js/scenes/pause.js"></script>
-  <script src="js/scenes/objectif.js"></script>
-  <script src="js/scenes/cessna.js"></script>
-  <script src="js/scenes/jetski.js"></script>
-  <script src="js/scenes/ponton.js"></script>
-  <script src="js/scenes/penalty.js"></script>
-  <script src="js/scenes/boulangerie.js"></script>
-  <script src="js/scenes/sandwich.js"></script>
-  <script src="js/scenes/zebra.js"></script>
-  <script src="js/scenes/zebra-dialogue.js"></script>
-  <script src="js/scenes/paris.js"></script>
-  <script src="js/scenes/paris-dialogue.js"></script>
-  <script src="js/scenes/paris-vol.js"></script>
-  <script src="js/scenes/chateau.js"></script>
-  <script src="js/scenes/perpigrand-dialogue.js"></script>
-  <!-- main.js doit rester en dernier -->
-  <script src="js/main.js"></script>
+  <script>
+    function debutJeuEnErreur() {
+      document.querySelector('#texte-chargement').textContent = 'Le jeu n’a pas pu se charger.';
+      document.querySelector('#reessayer-chargement').hidden = false;
+    }
+    document.querySelector('#reessayer-chargement').onclick = () => location.reload();
+  </script>
+  <link rel="preload" as="style" href="style.css?v=chargement-2" onload="this.onload=null;this.rel='stylesheet'">
+  <script defer src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"
+    onload="document.querySelector('#progression-initiale').value = 1" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/chargement.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/commandes/audio.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/donnees/sauvegarde.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/scenes/titre.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/ressources.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/main.js?v=chargement-2" onerror="debutJeuEnErreur()"></script>
 </body>
 </html>

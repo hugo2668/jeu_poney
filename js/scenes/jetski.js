@@ -10,7 +10,7 @@ class SceneJetski extends Phaser.Scene {
     const page = document.createElement('iframe');
     page.className = 'mini-jeu-jetski';
     page.title = 'Jetski à Grand-Champs';
-    page.src = 'mini-jeux/jetski/index.html';
+    page.src = 'mini-jeux/jetski/index.html' + REVISION_JEU;
     page.volumeBruitages = () => audioJeu.volume('bruitages');
     page.jouerClic = () => audioJeu.jouerClic();
     page.jouerBruitage = (cle) => audioJeu.jouerBruitages(cle);
@@ -18,8 +18,10 @@ class SceneJetski extends Phaser.Scene {
     const revenir = (event) => {
       if (event.origin !== window.location.origin || event.source !== page.contentWindow) return;
       if (event.data !== 'jetski-retour-plage') return;
-      this.scene.stop();
-      this.scene.resume('monde');
+      changerScene(this, () => {
+        this.scene.stop();
+        this.scene.resume('monde');
+      });
     };
     window.addEventListener('message', revenir);
     this.events.once('shutdown', () => {
@@ -29,6 +31,7 @@ class SceneJetski extends Phaser.Scene {
     });
     // Le clavier doit piloter le jetski sans toucher d'abord la page.
     page.addEventListener('load', () => page.contentWindow?.focus());
+    attendreMiniJeu(this, page);
     this.scale.parent.append(page);
   }
 }

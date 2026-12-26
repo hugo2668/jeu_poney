@@ -1,6 +1,7 @@
 const CLE_REGLAGES_AUDIO = 'carlaland-audio';
 const VOLUMES_AUDIO = { musique: 25, ambiance: 35, bruitages: 50 };
 const DOSSIER_MUSIQUES = 'assets/Sound/music/';
+const MUSIQUES_AAC = new Set(['plage', 'paris', 'chateau', 'penalty']);
 const MUSIQUE_VILLAGE = 'main-map';
 const MUSIQUE_PLAGE = 'plage';
 const DUREE_FONDU_MUSIQUE = 1;
@@ -61,6 +62,8 @@ class GestionnaireAudio {
     this.positionPlage = 0;
     this.geste = () => this.reprendreContexte();
     this.effetsActifs = new Map();
+    this.musiques = new Map();
+    this.chargementsMusique = new Map();
   }
 
   volume(categorie) {
@@ -111,7 +114,7 @@ class GestionnaireAudio {
   async chargerAmbiancesVillage() {
     for (const piste of ['birds', 'wind', 'river', 'fountain']) {
       try {
-        const reponse = await fetch(`assets/Sound/ambience/${piste}.mp3`);
+        const reponse = await fetch(`assets/Sound/ambience/${piste}.${piste === 'river' ? 'm4a' : 'mp3'}`);
         if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
         const tampon = await this.contexte.decodeAudioData(await reponse.arrayBuffer());
         this.tamponsAmbiances.set(piste, tampon);
@@ -182,15 +185,9 @@ class GestionnaireAudio {
     }, 650);
   }
 
-  chargerBruitages(scene) {
-    this.cacheEffets = scene.cache.audio;
-    for (const [cle, [fichier]] of Object.entries(BRUITAGES_JEU)) {
-      if (!this.cacheEffets.exists(cle)) scene.load.audio(cle, `assets/Sound/sfx/${fichier}`);
-    }
-    for (const fichier of Object.values(SONS_HORIZON).flat()) {
-      const cle = `horizon-${fichier}`;
-      if (!this.cacheEffets.exists(cle)) scene.load.audio(cle, `assets/Sound/plage_horizon/${fichier}.mp3`);
-    }
+  chargerBruitages(cles) {
+    this.cacheEffets = ressourcesJeu.jeu.cache.audio;
+    return Promise.all(cles.map((cle) => ressourcesJeu.son(cle, `assets/Sound/sfx/${BRUITAGES_JEU[cle][0]}`)));
   }
 
   jouerClic() {
@@ -243,13 +240,10 @@ class GestionnaireAudio {
     return true;
   }
 
-  chargerSabots(scene) {
-    this.cacheSabots = scene.cache.audio;
-    for (const { cle, fichier } of Object.values(EXTRAITS_SABOTS)) {
-      if (!this.cacheSabots.exists(cle)) {
-        scene.load.audio(cle, `assets/Sound/sfx/Horse hoof steps ${fichier}.mp3`);
-      }
-    }
+  chargerSabots() {
+    this.cacheSabots = ressourcesJeu.jeu.cache.audio;
+    return Promise.all(Object.values(EXTRAITS_SABOTS).map(({ cle, fichier }) =>
+      ressourcesJeu.son(cle, `assets/Sound/sfx/Horse hoof steps ${fichier}.mp3`)));
   }
 
   jouerSabot(surface, reglagesParSol) {
@@ -320,7 +314,6 @@ class GestionnaireAudio {
     this.initialiserContexte();
     this.actualiserVolumes();
     this.reprendreContexte();
-    this.choisirMusique(MUSIQUE_VILLAGE);
   }
 
   initialiserContexte() {
@@ -467,6 +460,29 @@ class GestionnaireAudio {
     };
   }
 
+  prechargerMusique(piste) {
+    if (!this.contexte) return Promise.resolve();
+    if (this.musiques.has(piste)) return Promise.resolve(this.musiques.get(piste));
+    if (!this.chargementsMusique.has(piste)) {
+      const charger = async () => {
+        const fichier = DOSSIER_MUSIQUES + piste + (MUSIQUES_AAC.has(piste) ? '.m4a' : '.mp3');
+        const reponse = await fetch(fichier, { priority: piste === this.piste ? 'auto' : 'low' });
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        const tampon = await this.contexte.decodeAudioData(await reponse.arrayBuffer());
+        this.musiques.set(piste, tampon);
+        // Garde au plus trois pistes décodées, indépendamment des téléchargements en cours.
+        if (this.musiques.size > 3) {
+          const ancienne = [...this.musiques.keys()].find((cle) =>
+            ![piste, this.piste, MUSIQUE_VILLAGE].includes(cle));
+          this.musiques.delete(ancienne);
+        }
+        return tampon;
+      };
+      this.chargementsMusique.set(piste, charger().finally(() => this.chargementsMusique.delete(piste)));
+    }
+    return this.chargementsMusique.get(piste);
+  }
+
   async actualiserMusique() {
     const piste = this.piste;
     if (!this.contexte || this.suspendue || !piste || this.chargement ||
@@ -474,16 +490,7 @@ class GestionnaireAudio {
 
     this.chargement = true;
     try {
-      let tampon = piste === MUSIQUE_VILLAGE ? this.tamponVillage : piste === MUSIQUE_PLAGE ? this.tamponPlage : null;
-      if (!tampon) {
-        const reponse = await fetch(`${DOSSIER_MUSIQUES}${piste}.mp3`);
-        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-        const donnees = await reponse.arrayBuffer();
-        if (this.piste !== piste) return;
-        tampon = await this.contexte.decodeAudioData(donnees);
-        if (piste === MUSIQUE_VILLAGE) this.tamponVillage = tampon;
-        if (piste === MUSIQUE_PLAGE) this.tamponPlage = tampon;
-      }
+      const tampon = await this.prechargerMusique(piste);
       if (this.piste === piste && !this.suspendue) this.jouerMusique(piste, tampon);
     } catch (erreur) {
       if (this.piste === piste) this.echec = piste;

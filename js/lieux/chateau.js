@@ -1,5 +1,3 @@
-const LIBELLE_PIECE_SUIVANTE = 'Entrer dans la pièce suivante';
-
 const TOUR = {
   largeur: 352, hauteur: 500,
   ordre: ['hall', 'couloir', 'couloir', 'couloir', 'brim', 'videur'],

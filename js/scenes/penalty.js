@@ -7,8 +7,10 @@ class ScenePenalty extends Phaser.Scene {
     const monde = this.scene.get('monde');
     const revenir = () => {
       monde.joystick.lacher();
-      this.scene.stop();
-      this.scene.resume('monde');
+      changerScene(this, () => {
+        this.scene.stop();
+        this.scene.resume('monde');
+      });
     };
 
     if (!jouer) {
@@ -16,7 +18,7 @@ class ScenePenalty extends Phaser.Scene {
         titre: nom,
         message,
         boutons: [
-          { libelle: 'Jouer', action: () => this.scene.restart({ jouer: true }) },
+          { libelle: 'Jouer', action: () => lancerMiniJeu(this, 'penalty', { jouer: true }) },
           { libelle: 'Plus tard', action: revenir }
         ],
         appuiComplet: true
@@ -29,7 +31,7 @@ class ScenePenalty extends Phaser.Scene {
     const page = document.createElement('iframe');
     page.className = 'mini-jeu-penalty';
     page.title = 'Pénaltys';
-    page.src = 'mini-jeux/penalty/index.html';
+    page.src = 'mini-jeux/penalty/index.html' + REVISION_JEU;
     page.jouerClic = () => audioJeu.jouerClic();
     page.jouerTir = () => audioJeu.jouerBruitages('tirPenalty');
     page.jouerSifflet = () => audioJeu.jouerBruitages('siffletPenalty');
@@ -45,6 +47,7 @@ class ScenePenalty extends Phaser.Scene {
       window.removeEventListener('message', recevoir);
       page.remove();
     });
+    attendreMiniJeu(this, page);
     this.scale.parent.append(page);
   }
 }

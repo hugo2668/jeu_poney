@@ -16,8 +16,13 @@ class SceneFiche extends Phaser.Scene {
     });
     // Le panneau s'agrandit si les boutons débloqués prennent la place du texte.
     const boutonsDebloques = [monde.galopEtoileDebloque, monde.coffrePlageOuvert].filter(Boolean).length;
-    const hauteur = Math.max(500, lignes.y + lignes.height + 14 + 55 * boutonsDebloques + 69);
-    const echelle = Math.min(1, (H - sure.haut - sure.bas - 22) / hauteur);
+    const hauteurDisponible = H - sure.haut - sure.bas - 22;
+    const hauteurInitiale = Math.max(500, lignes.y + lignes.height + 14 + 55 * boutonsDebloques + 69);
+    // Sur les écrans courts, récupérer de la place sur le portrait avant de réduire le texte.
+    const reductionPortrait = Phaser.Math.Clamp(hauteurInitiale - hauteurDisponible, 0, 68);
+    lignes.y -= reductionPortrait;
+    const hauteur = hauteurInitiale - reductionPortrait;
+    const echelle = Math.min(1, hauteurDisponible / hauteur);
     const panneau = this.add.container((L + sure.gauche - sure.droite) / 2,
       (H + sure.haut - sure.bas - hauteur * echelle) / 2).setScale(echelle);
 
@@ -28,14 +33,14 @@ class SceneFiche extends Phaser.Scene {
 
     // Le poney grossit (effet de zoom)
     this.textures.get('heros').setFilter(Phaser.Textures.FilterMode.LINEAR); // image lisse
-    const heros = this.add.image(0, 90, 'heros');
+    const heros = this.add.image(0, 90 - reductionPortrait / 2, 'heros');
     panneau.add(heros);
-    const taille = 150 / heros.height; // 150 pixels de haut à l'écran
+    const taille = (150 - reductionPortrait) / heros.height;
     heros.setScale(taille * 0.4);
     this.tweens.add({ targets: heros, scale: taille, duration: 350, ease: 'Back.easeOut' });
     if (monde.coffrePlageOuvert) ajouterLunettesCoeur(this, heros);
 
-    panneau.add(this.add.text(0, 185, FICHE_HEROS.nom, {
+    panneau.add(this.add.text(0, 185 - reductionPortrait, FICHE_HEROS.nom, {
       fontFamily: 'Arial', fontSize: '22px', fontStyle: 'bold', color: '#6b3f9a'
     }).setOrigin(0.5));
 

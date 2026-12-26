@@ -34,7 +34,7 @@ const CADRES = {
 const planche = new Image();
 planche.src = 'planche.png';
 const blizzard = new Image();
-blizzard.src = '../../assets/blizzard_galop.png';
+blizzard.src = '../../assets/blizzard_galop.webp';
 
 // Petits dessins absents des planches, dans le même esprit que le jetski.
 function creerDessin(largeur, hauteur, couches) {
@@ -1058,3 +1058,10 @@ function boucle(maintenant) {
   requestAnimationFrame(boucle);
 }
 requestAnimationFrame(boucle);
+
+if (window.parent !== window) {
+  Promise.all([planche.decode(), blizzard.decode()]).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin)));
+  }, () => window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin));
+}

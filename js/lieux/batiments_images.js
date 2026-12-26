@@ -90,13 +90,6 @@ function estBloque(px, py) {
   });
 }
 
-// À appeler dans preload() : charge les PNG pas encore préparés
-function chargerBatiments(scene) {
-  BATIMENTS.forEach((b) => {
-    if (!scene.textures.exists(b.cle)) scene.load.image(b.cle + '_source', b.fichier);
-  });
-}
-
 function dessinerPlaqueVillage(ctx, cx, cy, { texte, bois, liseret }, taille = 17) {
   ctx.font = `bold ${taille}px Arial`;
   const largeur = Math.ceil(ctx.measureText(texte).width) + 20;
@@ -137,7 +130,6 @@ function preparerImage(scene, b) {
 // L'origine de chaque image est au milieu de sa base.
 function poserBatiments(scene) {
   BATIMENTS.forEach((b) => {
-    preparerImage(scene, b);
     const image = scene.add.image(b.x * ECHELLE, b.y * ECHELLE, b.cle).setOrigin(0.5, 1);
     image.setDepth(profondeurAuSol(image.y));
   });

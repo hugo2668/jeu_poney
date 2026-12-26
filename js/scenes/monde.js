@@ -16,29 +16,6 @@ class SceneMonde extends Phaser.Scene {
     super('monde');
   }
 
-  preload() {
-    audioJeu.chargerSabots(this);
-    // dans le village : 4 images de 131 x 108 pixels côte à côte
-    this.load.spritesheet('galop', 'assets/blizzard_galop.png',
-      { frameWidth: 131, frameHeight: 108 });
-    this.load.image('heros', 'assets/blizzard.png');       // dans la fiche
-    chargerBatiments(this);
-    chargerTerrain(this);
-    chargerPlage(this);
-    StatuePrince.charger(this);
-    RencontresVillage.charger(this);
-    FauneVillage.charger(this);
-    if (!this.textures.exists('paris-ticket-declaration')) {
-      this.load.image('paris-ticket-declaration', 'assets/paris/ticket-declaration.png');
-    }
-    if (!this.textures.exists('brim-brim-patapoum')) {
-      this.load.image('brim-brim-patapoum', 'assets/personnages/brim-brim-patapoum.png');
-    }
-    if (!this.textures.exists('manuel-neuer')) {
-      this.load.image('manuel-neuer', 'assets/personnages/manuel-neuer.png');
-    }
-  }
-
   create(options) {
     this.musiquePlage = false;
     const reprendreMusique = () => this.actualiserMusiqueVillage();
@@ -53,16 +30,10 @@ class SceneMonde extends Phaser.Scene {
     const largeur = (CARTE_L + CARTE_OUEST) * ECHELLE;
     const hauteur = CARTE_H * ECHELLE;
 
-    // Dessous : herbe et chemins. Dessus : le reste du décor
-    creerTerrain(this);
-    this.add.image(gauche, 0, 'terrain').setOrigin(0);
-
-    // La carte est dessinée une seule fois dans une image
-    if (!this.textures.exists('village')) {
-      const image = this.textures.createCanvas('village', CARTE_L + CARTE_OUEST, CARTE_H);
-      dessinerVillage(image.getContext(), this.textures.get('planche').getSourceImage());
-      image.refresh();
-    }
+    this.plagePosee = false;
+    this.preparationOuest = null;
+    this.prochainPrechargement = 0;
+    this.add.image(LIMITE_DECOR_OUEST * ECHELLE, 0, 'terrain-village').setOrigin(0).setDepth(-1);
     this.add.image(gauche, 0, 'village').setOrigin(0).setScale(ECHELLE);
     poserBatiments(this);
     const plantes = poserDecors(this);
@@ -95,6 +66,7 @@ class SceneMonde extends Phaser.Scene {
     const migrationGants = sauvegarde?.gantsRecuperes === undefined && sauvegarde?.echarpeRecuperee === true;
     this.gantsRecuperes = sauvegarde?.gantsRecuperes === true || migrationGants;
     this.ticketParisRecupere = sauvegarde?.ticketParisRecupere === true;
+    this.introductionParisVue = sauvegarde?.introductionParisVue === true || this.ticketParisRecupere;
     this.coupeOrRecuperee = sauvegarde?.coupeOrRecuperee === true;
     this.plumeDoreeRecuperee = sauvegarde?.plumeDoreeRecuperee === true;
     this.ferGraveRecupere = sauvegarde?.ferGraveRecupere === true;
@@ -146,12 +118,14 @@ class SceneMonde extends Phaser.Scene {
     this.hud = new InterfaceJeu(this);
     this.rencontres = new RencontresVillage(this);
     this.animationsVillage = new AnimationsVillage(this, plantes);
-    poserPlage(this);
+    poserPlage(this, true);
+    if (this.poney.x < LIMITE_ATTENTE_KIFF) this.poserOuest();
     ajouterLunettesCoeur(this);
     this.barriereKiff = this.etapeTour < ETAPES_TOUR.coeurRecupere ? poserBarriereKiff(this) : null;
     this.faune = new FauneVillage(this);
     this.conversationsPlaine = new ConversationsPlaine(this);
     installerAmbiancesVillage(this);
+    preparerAudioVillage();
     reprendreMusique();
     installerSabots(this, VITESSE_PONEY, surfaceSabotsVillage, {
       reglagesParSol: SABOTS_VILLAGE,
@@ -294,12 +268,20 @@ class SceneMonde extends Phaser.Scene {
     if (action === 'chateau') {
       if (this.etapeTour >= ETAPES_TOUR.autorisation) {
         audioJeu.jouerBruitages('porteOuvre');
-        this.scene.launch('chateau', {});
+        changerScene(this, () => {
+          this.scene.launch('chateau', {});
+          this.scene.pause();
+        }, { charger: () => preparerChateau() });
+        return;
       } else this.scene.launch('perpigrand-dialogue', { mode: 'manuel' });
       this.scene.pause();
       return;
     }
-    if (action === 'boulangerie') audioJeu.jouerBruitages('porteOuvre');
+    if (action === 'boulangerie') {
+      audioJeu.jouerBruitages('porteOuvre');
+      changerScene(this, () => this.scene.switch(action, {}), { charger: () => preparerBoulangerie() });
+      return;
+    }
     this.scene.switch(action, {});
   }
 
@@ -441,6 +423,7 @@ class SceneMonde extends Phaser.Scene {
       accueilLemoineauVu: this.accueilLemoineauVu,
       gantsRecuperes: this.gantsRecuperes,
       ticketParisRecupere: this.ticketParisRecupere,
+      introductionParisVue: this.introductionParisVue,
       coupeOrRecuperee: this.coupeOrRecuperee,
       plumeDoreeRecuperee: this.plumeDoreeRecuperee,
       ferGraveRecupere: this.ferGraveRecupere,
@@ -459,6 +442,55 @@ class SceneMonde extends Phaser.Scene {
     this.chrono = 0;
   }
 
+  poserOuest() {
+    if (this.plagePosee) return;
+    this.add.image(-CARTE_OUEST * ECHELLE, 0, 'terrain-ouest').setOrigin(0).setDepth(-1);
+    this.animationsVillage.ajouterPlantes(poserDecors(this, true));
+    poserPlage(this, false);
+    this.plagePosee = true;
+  }
+
+  preparerOuest() {
+    if (!this.preparationOuest) {
+      this.preparationOuest = preparerPlage().catch((erreur) => {
+        this.preparationOuest = null;
+        throw erreur;
+      });
+    }
+    return this.preparationOuest;
+  }
+
+  prechargerPresDesEntrees(temps) {
+    if (temps < this.prochainPrechargement) return;
+    this.prochainPrechargement = temps + 400;
+    const { x, y } = this.poney;
+    const portes = {
+      boulangerie: () => preparerBoulangerie(),
+      zebra: preparerZebra,
+      aerodrome: () => Promise.all([preparerVolParis(), preparerParis(), preparerMiniJeu('cessna')]),
+      chateau: this.etapeTour >= ETAPES_TOUR.autorisation ? () => preparerChateau() : null
+    };
+    const proche = INTERACTIONS.filter(({ action }) => portes[action])
+      .map((porte) => [porte.action, Math.hypot(x - porte.x * ECHELLE, y - porte.y * ECHELLE)])
+      .sort((a, b) => a[1] - b[1])[0];
+    if (proche && proche[1] < 305) ressourcesJeu.precharger(portes[proche[0]]());
+    if (!this.barriereKiff && x < 340 && !this.plagePosee && !this.preparationOuest) {
+      const preparation = this.preparerOuest();
+      ressourcesJeu.precharger(preparation.then(() => {
+        if (this.preparationOuest === preparation && (this.scene.isVisible() || this.scene.isSleeping())) {
+          this.poserOuest();
+        }
+      }));
+    }
+    if (this.plagePosee && x / ECHELLE < DECALAGE_COTE + 210) {
+      ressourcesJeu.precharger(audioJeu.prechargerMusique(MUSIQUE_PLAGE));
+      ressourcesJeu.precharger(preparerHorizon(this.horizonSuivant));
+      if (Math.hypot(x / ECHELLE - JETSKI_PLAGE.x, y / ECHELLE - JETSKI_PLAGE.y) < 125) {
+        ressourcesJeu.precharger(preparerMiniJeu('jetski'));
+      }
+    }
+  }
+
   actualiserMusiqueVillage() {
     const x = this.poney.x / ECHELLE - DECALAGE_COTE;
     // Deux seuils espacés évitent de relancer un fondu à chaque passage de la frontière.
@@ -471,6 +503,7 @@ class SceneMonde extends Phaser.Scene {
       this.conversationsPlaine.actualiser(Math.min(delta, 50));
       return;
     }
+    this.prechargerPresDesEntrees(temps);
     this.actualiserMusiqueVillage();
     this.animationsVillage.actualiser(delta);
     this.faune.actualiser(delta, this.poney);
@@ -506,6 +539,13 @@ class SceneMonde extends Phaser.Scene {
     // Les deux directions sont testées à part : on glisse le long des murs
     const limiteOuest = this.barriereKiff ? BARRIERE_KIFF.limite * ECHELLE : BORD_CARTE.x - CARTE_OUEST * ECHELLE;
     const nx = Phaser.Math.Clamp(p.x + x * pas, limiteOuest, CARTE_L * ECHELLE - BORD_CARTE.x);
+    if (!this.barriereKiff && !this.plagePosee && nx < LIMITE_ATTENTE_KIFF) {
+      this.joystick.lacher();
+      p.anims.stop();
+      p.setFrame(0);
+      changerScene(this, () => this.poserOuest(), { charger: () => this.preparerOuest() });
+      return;
+    }
     if (!estBloque(nx, p.y)) p.x = nx;
     const ny = Phaser.Math.Clamp(p.y + y * pas, CIEL * ECHELLE, CARTE_H * ECHELLE - BORD_CARTE.bas);
     if (!estBloque(p.x, ny)) p.y = ny;

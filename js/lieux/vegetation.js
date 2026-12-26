@@ -119,11 +119,11 @@ function preparerDecor(scene, nom) {
 }
 
 // Pose les décors à la profondeur de leur base et laisse les fleurs au sol.
-function poserDecors(scene) {
+function poserDecors(scene, ouest = false) {
   const plantes = [];
-  DECORS.forEach((d) => {
+  DECORS.filter((d) => (d.type === 'arbre_pin_maritime') === ouest).forEach((d) => {
     const type = TYPES_DECOR[d.type];
-    const cle = preparerDecor(scene, d.type);
+    const cle = `decor_${d.type}`;
     const image = scene.add.image(d.x * ECHELLE, d.y * ECHELLE, cle).setOrigin(0.5, 1);
     if (d.largeur) image.setScale(d.largeur / type.largeur);
     image.setDepth(type.fleur ? 0.5 : profondeurAuSol(image.y));
@@ -133,6 +133,5 @@ function poserDecors(scene) {
       plantes.push({ image, cle, fleur: type.fleur, arbre });
     }
   });
-  if (scene.textures.exists('planche')) scene.textures.remove('planche');
   return plantes;
 }

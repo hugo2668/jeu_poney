@@ -28,7 +28,7 @@ const OBJETS = {
 const canvas = document.getElementById('jeu');
 const ctx = canvas.getContext('2d');
 const blizzard = new Image();
-blizzard.src = '../../assets/blizzard_galop.png';
+blizzard.src = '../../assets/blizzard_galop.webp';
 const trainee = new TraineeCessna();
 let L = 400, H = 800, echelle = 1; // dimensions "logiques" du jeu
 
@@ -625,3 +625,10 @@ function boucle(maintenant) {
   requestAnimationFrame(boucle);
 }
 requestAnimationFrame(boucle);
+
+if (window.parent !== window) {
+  Promise.all([blizzard.decode()]).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin)));
+  }, () => window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin));
+}

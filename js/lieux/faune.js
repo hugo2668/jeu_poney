@@ -48,12 +48,6 @@ function herbeFaune(x, y) {
 }
 
 class FauneVillage {
-  static charger(scene) {
-    for (const cle of Object.keys(IMAGES_FAUNE)) {
-      if (!scene.textures.exists(cle)) scene.load.image(cle, 'assets/fauna/' + cle + '.png');
-    }
-  }
-
   constructor(scene) {
     this.scene = scene;
     for (const [cle, cadres] of Object.entries(IMAGES_FAUNE)) {

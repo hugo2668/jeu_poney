@@ -6,15 +6,6 @@ class SceneChateau extends Phaser.Scene {
     super('chateau');
   }
 
-  preload() {
-    if (!this.cache.audio.exists('fouras-pet')) {
-      this.load.audio('fouras-pet', 'assets/personnages/fouras-pet.wav');
-    }
-    for (const { image } of [TOUR.fouras, TOUR.brim, TOUR.videur]) {
-      if (!this.textures.exists(image)) this.load.image(image, `assets/personnages/${image}.png`);
-    }
-  }
-
   create({ rang = 0, retour = false }) {
     audioJeu.quitterAmbiancesVillage();
     audioJeu.choisirMusique('chateau');
@@ -22,6 +13,8 @@ class SceneChateau extends Phaser.Scene {
     const piece = TOUR.ordre[rang];
     this.rang = rang;
     this.piece = piece;
+    if (piece === 'videur' && this.monde.etapeTour < ETAPES_TOUR.coeurRecupere) prechargerGenerique();
+    if (rang + 1 < TOUR.ordre.length) ressourcesJeu.precharger(preparerChateau(rang + 1));
     this.cameras.main.setBackgroundColor('#30223e');
     this.salle = this.add.container();
     this.decor = this.add.graphics();
@@ -154,14 +147,18 @@ class SceneChateau extends Phaser.Scene {
     switch (action) {
       case 'sortir':
         audioJeu.jouerBruitages('porteFerme');
-        this.scene.stop();
-        this.scene.resume('monde');
+        changerScene(this, () => {
+          this.scene.stop();
+          this.scene.resume('monde');
+        });
         break;
       case 'suivante':
-        this.scene.restart({ rang: this.rang + 1 });
+        changerScene(this, () => this.scene.restart({ rang: this.rang + 1 }),
+          { charger: () => preparerChateau(this.rang + 1) });
         break;
       case 'precedente':
-        this.scene.restart({ rang: this.rang - 1, retour: true });
+        changerScene(this, () => this.scene.restart({ rang: this.rang - 1, retour: true }),
+          { charger: () => preparerChateau(this.rang - 1) });
         break;
       case 'enigme':
         this.ouvrirBulle(QUETE_TOUR.accueilFouras, [
@@ -187,6 +184,7 @@ class SceneChateau extends Phaser.Scene {
         this.coeur.destroy();
         this.coeur = null;
         jouerGenerique(this);
+        ressourcesJeu.precharger(preparerPlage());
         break;
     }
   }

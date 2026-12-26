@@ -4,6 +4,27 @@ class SceneDialogueParis extends Phaser.Scene {
   }
 
   create({ mode, parent }) {
+    const monde = this.scene.get('monde');
+    const partir = () => {
+      ressourcesJeu.precharger(preparerParis());
+      changerScene(this, () => {
+        if (!monde.introductionParisVue) {
+          monde.introductionParisVue = true;
+          monde.sauver(true);
+        }
+        this.scene.start('paris-vol');
+      }, { charger: preparerVolParis });
+    };
+    if (mode === 'introduction') {
+      creerPanneau(this, {
+        titre: 'Paris',
+        message: QUETE_PARIS.introduction,
+        boutons: [{ libelle: "C'est parti !", action: partir, resterOuvert: true }],
+        appuiComplet: true
+      });
+      return;
+    }
+
     const revenir = () => {
       if (mode === 'echec') this.scene.stop('paris');
       this.scene.resume('monde');
@@ -13,15 +34,21 @@ class SceneDialogueParis extends Phaser.Scene {
     let titre = 'Aérodrome';
     let message;
     if (mode === 'aerodrome') {
-      boutons.push({ libelle: 'Faire un tour en Cessna', action: () => this.scene.start('cessna') }, {
-        libelle: 'Aller à Paris', action: () => this.scene.start('paris-vol')
+      boutons.push({ libelle: 'Faire un tour en Cessna', action: () => lancerMiniJeu(this, 'cessna') }, {
+        libelle: 'Aller à Paris', resterOuvert: true,
+        action: () => {
+          if (monde.introductionParisVue) partir();
+          else this.scene.restart({ mode: 'introduction' });
+        }
       });
     } else {
       titre = parent;
       message = QUETE_PARIS.interpellation;
       boutons.push({ libelle: 'Réessayer', action: () => {
-        this.scene.stop('paris');
-        this.scene.start('paris');
+        changerScene(this, () => {
+          this.scene.stop('paris');
+          this.scene.start('paris');
+        }, { charger: preparerParis });
       } });
     }
     boutons.push({ libelle: mode === 'echec' ? 'Retour à l’aérodrome' : 'Retour', action: revenir });

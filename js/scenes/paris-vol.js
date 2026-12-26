@@ -25,7 +25,24 @@ class SceneVolParis extends Phaser.Scene {
     }).setOrigin(0.5);
     this.duree = 0;
     this.placerVol(0);
-    this.time.delayedCall(2000, () => this.scene.start('paris'));
+    const arriver = () => {
+      changerScene(this, () => this.scene.start('paris'), { charger: preparerParis }).then(() => {
+        if (this.scene.isActive()) {
+          creerPanneau(this, {
+            titre: 'Paris',
+            appuiComplet: true,
+            boutons: [
+              { libelle: 'Réessayer', action: arriver },
+              { libelle: 'Retour à l’aérodrome', action: () => {
+                this.scene.resume('monde');
+                this.scene.stop();
+              } }
+            ]
+          });
+        }
+      });
+    };
+    this.time.delayedCall(2000, arriver);
   }
 
   placerVol(delta) {

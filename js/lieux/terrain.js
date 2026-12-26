@@ -10,20 +10,6 @@ const BORDURE = [515, 206, 100, 30];          // herbe qui déborde sur la terre
 const BORD_TERRE = 14;                        // ligne de la limite dans BORDURE
 const DEMI_CHEMIN = 28;                       // demi-largeur d'un chemin (pixels du jeu)
 
-function chargerTerrain(scene) {
-  if (!scene.textures.exists('terrain')) {
-    scene.load.image('planche', 'assets/decor/tileset_village.png');
-  }
-}
-
-// Prépare l'image du terrain, une seule fois
-function creerTerrain(scene) {
-  if (scene.textures.exists('terrain')) return;
-  const image = scene.textures.createCanvas('terrain', (CARTE_L + CARTE_OUEST) * ECHELLE, (CARTE_H + MARGE_STATUE_SUD) * ECHELLE);
-  dessinerTerrain(image.getContext(), scene.textures.get('planche').getSourceImage());
-  image.refresh();
-}
-
 // Un morceau de la planche aux bords fondus, pour éviter les raccords
 function pastille(planche, [x, y, l, h], fondu) {
   const c = document.createElement('canvas');

@@ -5,19 +5,6 @@ class SceneParis extends Phaser.Scene {
     super('paris');
   }
 
-  preload() {
-    for (const image of ['facade-creme', 'facade-rose', 'guichet', 'lampadaire', 'paves', 'ticket-declaration']) {
-      const cle = `paris-${image}`;
-      if (!this.textures.exists(cle)) this.load.image(cle, `assets/paris/${image}.png`);
-    }
-    for (const parent of PARIS.parents) {
-      for (const vue of ['face', 'droite', 'dos']) {
-        const cle = `${parent.cle}-${vue}`;
-        if (!this.textures.exists(cle)) this.load.image(cle, `assets/personnages/${cle}.png`);
-      }
-    }
-  }
-
   create() {
     audioJeu.choisirMusique('paris');
     this.cameraQuartier = this.cameras.main;
@@ -198,8 +185,10 @@ class SceneParis extends Phaser.Scene {
     this.pompetteJusqua = 0;
     this.joystick.lacher();
     if (this.ticketPris) this.scene.get('monde').recupererTicketParis();
-    this.scene.stop();
-    this.scene.resume('monde');
+    changerScene(this, () => {
+      this.scene.stop();
+      this.scene.resume('monde');
+    });
   }
 
   deplacerBB(dt) {

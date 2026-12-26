@@ -2,10 +2,11 @@
 const FICHE_HEROS = {
   nom: 'Blizzard Belliqueux',
   lignes: [
-    'Caractère : courageux et un peu grognon',
-    'Couleurs : violet et noir',
-    'Signe distinctif : tatouage « Carpe Diem »',
-    'Talent : garder son sang-froid',
-    'Petit défaut : boude facilement'
+    'Qualité : Comique',
+    'Défauts : Égoïste, colérique, dévergondée',
+    'Caractéristique : CE soudée à la main',
+    'Ami le plus proche : Branche Noueuse',
+    'Objectif : Être pilote du jet du Prince Fortuné',
+    'Objets préférés : Doudou, CE'
   ]
 };

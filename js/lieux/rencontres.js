@@ -2,12 +2,6 @@
 const LIMITE_OUEST_RENCONTRES = 0;
 
 class RencontresVillage {
-  static charger(scene) {
-    for (const { cle, fichier } of PERSONNAGES_RENCONTRES) {
-      if (!scene.textures.exists(cle)) scene.load.image(cle, fichier);
-    }
-  }
-
   constructor(scene) {
     this.scene = scene;
     this.active = null;
@@ -112,9 +106,12 @@ class RencontresVillage {
       return { haut: Math.min(bb.top, pn.top) - scroll, bas: Math.max(bb.bottom, pn.bottom) - scroll };
     };
     const indice = this.prochainesRepliques.get(cle) ?? 0;
+    if (personnage.invitation) ressourcesJeu.precharger(preparerMiniJeu(personnage.invitation));
     const ouvrirDialogue = personnage.invitation ? () => {
-      scene.scene.launch(personnage.invitation, { nom, message: repliques[indice] });
-      scene.scene.pause();
+      changerScene(scene, () => {
+        scene.scene.launch(personnage.invitation, { nom, message: repliques[indice] });
+        scene.scene.pause();
+      }, { charger: () => preparerMiniJeu(personnage.invitation, false) });
     } : undefined;
     scene.hud.ouvrirAparte(nom, repliques[indice], emprise, () => {
       image.destroy();

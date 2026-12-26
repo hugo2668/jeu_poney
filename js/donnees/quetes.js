@@ -1,3 +1,5 @@
+const LIBELLE_PIECE_SUIVANTE = 'Entrer dans la pièce suivante';
+
 // Les quêtes du jeu
 const QUETE_PRINCIPALE = {
   introduction: `Blizzard Belliqueux s’est fait voler son cœur dans le TrotTrobus.
@@ -57,6 +59,8 @@ const QUETE_STATUE = {
 };
 
 const QUETE_PARIS = {
+  introduction: 'Blizzard Belliqueux part à Paris pour une petite visite touristique ! Seul problème : elle n’a pas prévenu ses parents… Il ne faut surtout pas les croiser !\n\n' +
+    'Profites-en pour récupérer ton ticket au SAV du TrotTrobus. Il pourrait bien te servir pour la suite de ton aventure.',
   objectifs: ['Prends ton ticket au guichet.', 'Rejoins la sortie avec le ticket.'],
   commerces: {
     pachamama: 'C’est fermé.',

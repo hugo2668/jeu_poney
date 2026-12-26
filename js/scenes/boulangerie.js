@@ -29,23 +29,9 @@ class SceneBoulangerie extends Phaser.Scene {
     super('boulangerie');
   }
 
-  preload() {
-    if (!this.textures.exists('interieur-boulangerie')) {
-      this.load.image('interieur-boulangerie', 'assets/boulangerie-interieur.png');
-    }
-    if (!this.textures.exists('cuisine-boulangerie')) {
-      this.load.image('cuisine-boulangerie', 'assets/boulangerie-cuisine.png');
-    }
-    if (!this.textures.exists('madame-lemoineau')) {
-      this.load.image('madame-lemoineau', 'assets/Madame_Lemoineau.png');
-    }
-    if (!this.textures.exists('jambon-boulangerie')) {
-      this.load.image('jambon-boulangerie', 'assets/jambon.png');
-    }
-  }
-
   create({ cuisine = false, retour } = {}) {
     this.enCuisine = cuisine;
+    if (!cuisine && !this.scene.get('monde').sandwichPret) ressourcesJeu.precharger(preparerBoulangerie(true));
     this.retourBoutique = retour;
     const salle = cuisine ? CUISINE : BOUTIQUE;
     this.position = { ...(!cuisine && retour ? retour : salle.entree) };
@@ -323,13 +309,15 @@ class SceneBoulangerie extends Phaser.Scene {
 
     if (action === 'sortir') {
       audioJeu.jouerBruitages('porteFerme');
-      this.scene.stop();
-      this.scene.wake('monde');
+      changerScene(this, () => {
+        this.scene.stop();
+        this.scene.wake('monde');
+      });
       return;
     }
     if (action === 'boutique') {
       this.arreterApparitions();
-      this.scene.restart({ retour: this.retourBoutique });
+      changerScene(this, () => this.scene.restart({ retour: this.retourBoutique }));
       return;
     }
     if (action === 'servir') {

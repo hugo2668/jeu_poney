@@ -34,6 +34,7 @@ function preparerBrise(textures, { cle, fleur, arbre }, sens) {
 
 class AnimationsVillage {
   constructor(scene, plantes) {
+    this.textures = scene.textures;
     this.eau = scene.add.graphics().setScale(ECHELLE).setDepth(0.25);
     this.fumee = scene.add.graphics().setScale(ECHELLE).setDepth(3);
     const fontaine = DECORS.find(({ type }) => type === 'fontaine');
@@ -43,12 +44,9 @@ class AnimationsVillage {
         fontaine.y * ECHELLE - Math.round(hauteurDecor(taille) * ECHELLE))
       .setDepth(profondeurAuSol(fontaine.y * ECHELLE) + 0.000001);
     this.imageFontaine = -1;
-    this.plantes = plantes.filter((_, i) => i % 3 !== 1).map((plante, i) => ({
-      image: plante.image,
-      poses: [plante.cle, preparerBrise(scene.textures, plante, 1), preparerBrise(scene.textures, plante, -1)],
-      cycle: 48 + i % 7 * 5,
-      depart: i * 17
-    }));
+    this.plantes = [];
+    this.nombrePlantes = 0;
+    this.ajouterPlantes(plantes);
     this.cheminées = BATIMENTS.filter(({ cle }) => CHEMINEES_VILLAGE[cle]).map((b) => {
       const [x, y] = CHEMINEES_VILLAGE[b.cle];
       const echelle = b.largeur / b.cadre[2];
@@ -66,6 +64,19 @@ class AnimationsVillage {
     this.temps = 0;
     this.image = -1;
     this.actualiser(0);
+  }
+
+  ajouterPlantes(plantes) {
+    plantes.forEach((plante) => {
+      if (this.nombrePlantes++ % 3 === 1) return;
+      const i = this.plantes.length;
+      this.plantes.push({
+        image: plante.image,
+        poses: [plante.cle, preparerBrise(this.textures, plante, 1), preparerBrise(this.textures, plante, -1)],
+        cycle: 48 + i % 7 * 5,
+        depart: i * 17
+      });
+    });
   }
 
   actualiser(delta) {

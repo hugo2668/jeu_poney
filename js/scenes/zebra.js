@@ -7,16 +7,6 @@ class SceneZebra extends Phaser.Scene {
     super('zebra');
   }
 
-  preload() {
-    for (const image of IMAGES_ZEBRA) {
-      const cle = `zebra-${image}`;
-      if (!this.textures.exists(cle)) this.load.image(cle, `assets/zebra/${cle}.png`);
-    }
-    if (!this.cache.audio.exists('zebra-portiques')) {
-      this.load.audio('zebra-portiques', 'assets/zebra/zebra-portiques.wav');
-    }
-  }
-
   create() {
     audioJeu.quitterAmbiancesVillage();
     audioJeu.choisirMusique('zebra');
@@ -184,8 +174,10 @@ class SceneZebra extends Phaser.Scene {
     this.joystick.lacher();
     audioJeu.jouerBruitages('porteFerme');
     if (this.gantsPris) this.scene.get('monde').recupererGants();
-    this.scene.stop();
-    this.scene.resume('monde');
+    changerScene(this, () => {
+      this.scene.stop();
+      this.scene.resume('monde');
+    });
   }
 
   piedsLibres(x, y) {
