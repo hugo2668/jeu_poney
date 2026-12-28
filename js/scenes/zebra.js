@@ -151,6 +151,7 @@ class SceneZebra extends Phaser.Scene {
     this.poney.setFrame(0);
     const afficher = () => {
       this.scene.launch('zebra-dialogue', { mode });
+      this.scene.bringToTop('zebra-dialogue');
       this.scene.pause();
     };
     if (mode === 'portiques') {

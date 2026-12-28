@@ -627,8 +627,9 @@ function boucle(maintenant) {
 requestAnimationFrame(boucle);
 
 if (window.parent !== window) {
-  Promise.all([blizzard.decode()]).then(() => {
-    requestAnimationFrame(() => requestAnimationFrame(() =>
-      window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin)));
-  }, () => window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin));
+  // Le parent attend ce signal pour lever le masque. Il ne faut pas attendre un rafraîchissement de l’iframe masquée.
+  blizzard.decode().then(() => {
+    dessiner();
+    window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin);
+  }).catch(() => window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin));
 }

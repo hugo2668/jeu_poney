@@ -250,7 +250,8 @@ class SceneParis extends Phaser.Scene {
       this.joystick.lacher();
       this.poney.anims.stop();
       this.poney.setFrame(0);
-      this.scene.launch('paris-dialogue', { mode: 'echec', parent: attrape.nom });
+      this.scene.launch('paris-dialogue', { mode: 'echec', parent: attrape });
+      this.scene.bringToTop('paris-dialogue');
       this.scene.pause();
       return;
     }

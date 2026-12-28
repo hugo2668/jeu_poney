@@ -42,8 +42,8 @@ class SceneDialogueParis extends Phaser.Scene {
         }
       });
     } else {
-      titre = parent;
-      message = QUETE_PARIS.interpellation;
+      titre = parent.nom;
+      message = QUETE_PARIS.interpellations[parent.cle];
       boutons.push({ libelle: 'Réessayer', action: () => {
         changerScene(this, () => {
           this.scene.stop('paris');

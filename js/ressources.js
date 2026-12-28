@@ -143,7 +143,8 @@ const INSTALLER_MINI_JEU = {
   penalty: () => ajouterScenes({ penalty: ScenePenalty })
 };
 const FICHIERS_MINI_JEUX = {
-  cessna: ['icon.png', '../../js/lieux/vol-cessna.js', '../../assets/blizzard_galop.webp'],
+  cessna: ['icon.png', '../../js/donnees/quetes.js', '../../js/lieux/motifs-dores.js',
+    '../../js/lieux/vol-cessna.js', '../../assets/blizzard_galop.webp'],
   jetski: ['planche.png', '../../assets/blizzard_galop.webp'],
   penalty: ['assets/terrain-tir.jpg', 'assets/terrain-garde.jpg', '../../assets/blizzard.webp',
     '../../assets/desire-doue.webp']

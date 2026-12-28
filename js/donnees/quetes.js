@@ -70,7 +70,10 @@ const QUETE_PARIS = {
   prendreBoisson: 'Prendre un Long Island',
   passerSonChemin: 'Passer son chemin',
   pompette: 'Blizzard Belliqueux est pompette !',
-  interpellation: 'Blizzard ? Tu aurais pu nous prévenir !',
+  interpellations: {
+    'tagada-d-amour': 'Blizzard ? Tu aurais pu nous prévenir !',
+    'etalon-sage': 'Blizzard Belliqueux ! On ne part pas visiter Paris sans nous demander la permission.'
+  },
   dejaRecupere: 'J’ai déjà mon ticket de déclaration de vol. Il prouvera que ce cœur est bien le mien.',
   objectif: 'Ticket de déclaration de vol récupéré'
 };
