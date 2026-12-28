@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>jeu_poney</title>
   <meta name="application-name" content="jeu_poney">
   <meta name="apple-mobile-web-app-title" content="jeu_poney">
@@ -16,7 +16,7 @@
   <link rel="preload" as="image" href="assets/accueil-carlaland.webp">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1b4a; }
-    #jeu { position: fixed; inset: 0; max-width: 500px; margin: auto; }
+    #jeu { position: fixed; inset: 0; max-width: 500px; margin: auto; touch-action: manipulation; }
     #tourner { display: none; }
     #chargement-initial, #transition-jeu {
       position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
@@ -86,14 +86,15 @@
     }
     document.querySelector('#reessayer-chargement').onclick = () => location.reload();
   </script>
-  <link rel="preload" as="style" href="style.css?v=chargement-3" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="style.css?v=chargement-4" onload="this.onload=null;this.rel='stylesheet'">
+  <script defer src="js/commandes/gestes-tactiles.js?v=chargement-4"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"
     onload="document.querySelector('#progression-initiale').value = 1" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/chargement.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/commandes/audio.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/donnees/sauvegarde.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/scenes/titre.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/ressources.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
-  <script defer src="js/main.js?v=chargement-3" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/chargement.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/commandes/audio.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/donnees/sauvegarde.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/scenes/titre.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/ressources.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
+  <script defer src="js/main.js?v=chargement-4" onerror="debutJeuEnErreur()"></script>
 </body>
 </html>

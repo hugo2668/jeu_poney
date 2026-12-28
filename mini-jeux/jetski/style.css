@@ -8,7 +8,7 @@ html, body {
   font-family: Arial, sans-serif;
   color: #fff;
   /* Empêche le défilement, le zoom et la sélection sur iPhone */
-  touch-action: none;
+  touch-action: manipulation;
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
@@ -16,7 +16,16 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#jeu { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#jeu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+  touch-action: pinch-zoom;
+}
+button { touch-action: manipulation; }
 
 .cache { display: none !important; }
 
@@ -63,7 +72,6 @@ html, body {
   color: #fff;
   font: bold 17px Arial, sans-serif;
   text-shadow: 0 2px 0 #442956;
-  touch-action: none;
 }
 #btn-action i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #e0508f; }
 #btn-action span { position: relative; }
@@ -80,7 +88,7 @@ html, body {
   padding: 14px 12px;
   background: #291b3e7a;
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: manipulation;
 }
 .panneau {
   width: min(100%, 364px);

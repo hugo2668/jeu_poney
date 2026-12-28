@@ -591,9 +591,6 @@ $('btn-son').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) mettreEnPause(); });
-document.addEventListener('touchmove', e => {
-  if (etat === 'jeu') e.preventDefault();
-}, { passive: false });
 window.addEventListener('resize', () => {
   redimensionner();
   if (window.parent !== window && matchMedia('(orientation: landscape) and (pointer: coarse)').matches) {

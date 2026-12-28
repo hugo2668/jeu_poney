@@ -7,9 +7,8 @@ html, body {
   background: #2b1b4a;
 }
 
-/* Empêche Safari de faire défiler, zoomer ou sélectionner */
+/* Évite la sélection du décor pendant le jeu. */
 body {
-  touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -30,6 +29,13 @@ body {
   max-width: 500px;
   margin: 0 auto;
 }
+
+#jeu > canvas {
+  touch-action: manipulation;
+  touch-action: pinch-zoom;
+}
+
+#jeu button { touch-action: manipulation; }
 
 .vol-cessna, .mini-jeu-penalty, .mini-jeu-jetski {
   position: absolute;
@@ -134,7 +140,7 @@ body {
   display: flex;
   overflow: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: manipulation;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: #291b3e9c;
@@ -207,7 +213,6 @@ body {
   background: #f0dff3;
   color: inherit;
   font: bold 16px Arial, sans-serif;
-  touch-action: manipulation;
 }
 
 .enigme-boutons button:active {
@@ -302,7 +307,6 @@ body {
   color: inherit;
   font: inherit;
   font-weight: bold;
-  touch-action: manipulation;
 }
 
 #tourner {

@@ -4,6 +4,7 @@ const config = {
   parent: 'jeu',
   backgroundColor: '#2b1b4a',
   pixelArt: true, // garde les pixels bien nets quand on agrandit
+  input: { touch: { capture: false } }, // Laisse le navigateur traiter le pincement à deux doigts.
   scale: {
     mode: Phaser.Scale.RESIZE, // le jeu prend toute la taille de la zone
     width: '100%',

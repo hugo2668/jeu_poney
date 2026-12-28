@@ -72,10 +72,13 @@ class Joystick {
 
     // Si on quitte Safari, le poney s'arrête
     const arreter = () => this.lacher();
+    const canvas = scene.game.canvas;
+    canvas.addEventListener('touchcancel', arreter);
     scene.game.events.on('blur', arreter);
 
     scene.events.once('shutdown', () => {
       scene.scale.off('resize', placer);
+      canvas.removeEventListener('touchcancel', arreter);
       scene.game.events.off('blur', arreter);
       window.removeEventListener('keydown', enfoncer);
       window.removeEventListener('keyup', relever);
