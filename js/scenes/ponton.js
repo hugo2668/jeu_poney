@@ -45,7 +45,7 @@ class ScenePonton extends Phaser.Scene {
           { libelle: 'Faire du jet-ski', action: () => lancerMiniJeu(this, 'jetski') },
           { libelle: 'Observer l’horizon', action: () => {
             let image;
-            changerScene(this, () => this.scene.restart({ illustration: image }), {
+            return changerScene(this, () => this.scene.restart({ illustration: image }), {
               charger: async () => { image = await preparerHorizon(monde.horizonSuivant); }
             });
           } },

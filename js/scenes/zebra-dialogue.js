@@ -18,7 +18,7 @@ class SceneDialogueZebra extends Phaser.Scene {
       message = mode === 'entree' ? QUETE_ZEBRA.introduction : QUETE_ZEBRA.dejaRecuperes;
       boutons.unshift({ libelle: mode === 'entree' ? 'Entrer' : 'Rejouer', action: () => {
         audioJeu.jouerBruitages('porteOuvre');
-        changerScene(this, () => this.scene.start('zebra'), { charger: preparerZebra });
+        return changerScene(this, () => this.scene.start('zebra'), { charger: preparerZebra });
       } });
     } else if (mode === 'echec' || mode === 'portiques') {
       if (mode === 'portiques') audioJeu.jouerBruitages('erreur');

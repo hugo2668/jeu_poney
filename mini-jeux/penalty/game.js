@@ -12,7 +12,7 @@
     }
   }
   if (!window.Phaser) {
-    $('annonce').textContent = 'Phaser n’a pas chargé. Vérifie ta connexion et recharge la page.';
+    $('annonce').textContent = 'Le moteur du jeu n’a pas chargé. Recharge la page.';
     window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin);
     return;
   }
@@ -70,8 +70,7 @@
         }
       });
       this.observation.observe($('terrain'));
-      if (window.parent !== window) this.game.events.once(Phaser.Core.Events.POST_RENDER, () =>
-        window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin));
+      if (window.parent !== window) window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin);
     }
 
     creerBallon() {

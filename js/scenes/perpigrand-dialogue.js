@@ -40,7 +40,7 @@ class SceneDialoguePerpigrand extends Phaser.Scene {
         message: QUETE_TOUR.autorisation,
         boutons: [{ libelle: LIBELLE_PIECE_SUIVANTE, action: () => {
           audioJeu.jouerBruitages('porteOuvre');
-          changerScene(this, () => this.scene.start('chateau', {}), { charger: () => preparerChateau() });
+          return changerScene(this, () => this.scene.start('chateau', {}), { charger: () => preparerChateau() });
         } }],
         appuiComplet: true
       });

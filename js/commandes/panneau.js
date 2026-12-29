@@ -34,7 +34,11 @@ function creerPanneau(scene, { titre, message, boutons, contenu, colonnes = 1, a
       if (!valider) return;
       fermeture = !resterOuvert;
       audioJeu.jouerClic();
-      action();
+      const resultat = action();
+      // Une transition dont le chargement a échoué a laissé ce panneau ouvert.
+      if (resultat?.then) resultat.then((reussi) => {
+        if (reussi === false) fermeture = false;
+      });
     });
     return { zone, fond, etiquette, relacher };
   });

@@ -94,13 +94,16 @@ class SceneMonde extends Phaser.Scene {
     // Une sauvegarde antérieure peut déjà se trouver de l'autre côté de la clôture.
     const retourAvantBarriere = this.etapeTour < ETAPES_TOUR.coeurRecupere &&
       this.poney.x < BARRIERE_KIFF.limite * ECHELLE;
-    if (retourAvantBarriere || estBloque(this.poney.x, this.poney.y)) this.poney.setPosition(DEPART.x, DEPART.y);
+    const horsCarte = this.poney.x < gauche + BORD_CARTE.x || this.poney.x > CARTE_L * ECHELLE - BORD_CARTE.x ||
+      this.poney.y < CIEL * ECHELLE || this.poney.y > hauteur - BORD_CARTE.bas;
+    const repositionner = retourAvantBarriere || horsCarte || estBloque(this.poney.x, this.poney.y);
+    if (repositionner) this.poney.setPosition(DEPART.x, DEPART.y);
     this.actualiserProfondeur();
 
     // Sauvegarde automatique
     this.aBouge = false;   // vrai s'il reste un déplacement à enregistrer
     this.chrono = 0;
-    if (!options.continuer || migrationGants || retourAvantBarriere) this.sauver(true);
+    if (!options.continuer || migrationGants || repositionner) this.sauver(true);
     const sauver = () => this.sauver();
     this.game.events.on('blur', sauver);
     this.game.events.on('hidden', sauver);
@@ -413,7 +416,7 @@ class SceneMonde extends Phaser.Scene {
   }
 
   sauver(forcer = false) {
-    if (this.apercuGeneriqueLocal) return; // TEMPORAIRE — ignore aussi la sauvegarde sur perte de focus.
+    if (this.apercuGeneriqueLocal) return;
     if (!forcer && !this.aBouge) return;
     const p = this.poney;
     ecrireSauvegarde({

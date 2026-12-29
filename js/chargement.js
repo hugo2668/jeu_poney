@@ -3,6 +3,20 @@ const SPRITE_BLIZZARD = 'assets/blizzard_galop.webp';
 const IMAGE_ACCUEIL = 'assets/accueil-carlaland.webp';
 const animationReduite = matchMedia('(prefers-reduced-motion: reduce)');
 
+async function decoderSon(contexte, url, options) {
+  const decoder = async (fichier) => {
+    const reponse = await fetch(fichier, options);
+    if (!reponse.ok) throw new Error(`${fichier} : HTTP ${reponse.status}`);
+    return contexte.decodeAudioData(await reponse.arrayBuffer());
+  };
+  try {
+    return await decoder(url);
+  } catch (erreur) {
+    if (!url.endsWith('.m4a')) throw erreur;
+    return decoder(url.slice(0, -4) + '.mp3');
+  }
+}
+
 const ressourcesJeu = {
   travaux: new Map(),
 
@@ -41,9 +55,7 @@ const ressourcesJeu = {
     return this.partager('son:' + cle, async () => {
       const contexte = this.jeu.sound.context;
       if (!contexte) return;
-      const reponse = await fetch(url);
-      if (!reponse.ok) throw new Error(`${url} : HTTP ${reponse.status}`);
-      const tampon = await contexte.decodeAudioData(await reponse.arrayBuffer());
+      const tampon = await decoderSon(contexte, url);
       this.jeu.cache.audio.add(cle, tampon);
     });
   },
@@ -86,7 +98,7 @@ function finirChargementInitial() {
 let transitionEnCours = false;
 
 async function changerScene(scene, action, { charger, attendre } = {}) {
-  if (transitionEnCours) return;
+  if (transitionEnCours) return false;
   transitionEnCours = true;
   const masque = document.querySelector('#transition-jeu');
   const message = masque.querySelector('.transition-erreur');
@@ -104,6 +116,7 @@ async function changerScene(scene, action, { charger, attendre } = {}) {
     action();
     await ressourcesJeu.apresRendu();
     if (attendre) await attendre();
+    return true;
   } catch (erreur) {
     console.warn('Transition interrompue', erreur);
     clearTimeout(animation);
@@ -114,6 +127,7 @@ async function changerScene(scene, action, { charger, attendre } = {}) {
     bouton.focus();
     await new Promise((resolve) => bouton.addEventListener('click', resolve, { once: true }));
     message.hidden = true;
+    return false;
   } finally {
     clearTimeout(animation);
     masque.classList.remove('attente');
@@ -156,7 +170,9 @@ function lancerMiniJeu(scene, nom, options) {
     charger: () => preparerMiniJeu(nom),
     attendre: async () => {
       try {
-        await scene.scene.get(nom).miniJeuPret;
+        const pret = scene.scene.get(nom).miniJeuPret;
+        if (!pret) throw new Error('Le mini-jeu n’a pas démarré');
+        await pret;
       } catch (erreur) {
         scene.scene.stop(nom);
         scene.scene.resume('monde');

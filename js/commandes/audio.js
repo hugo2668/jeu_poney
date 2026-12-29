@@ -114,9 +114,8 @@ class GestionnaireAudio {
   async chargerAmbiancesVillage() {
     for (const piste of ['birds', 'wind', 'river', 'fountain']) {
       try {
-        const reponse = await fetch(`assets/Sound/ambience/${piste}.${piste === 'river' ? 'm4a' : 'mp3'}`);
-        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-        const tampon = await this.contexte.decodeAudioData(await reponse.arrayBuffer());
+        const fichier = `assets/Sound/ambience/${piste}.${piste === 'river' ? 'm4a' : 'mp3'}`;
+        const tampon = await decoderSon(this.contexte, fichier);
         this.tamponsAmbiances.set(piste, tampon);
       } catch (erreur) {
         console.warn(`Ambiance indisponible (${piste})`, erreur);
@@ -466,9 +465,9 @@ class GestionnaireAudio {
     if (!this.chargementsMusique.has(piste)) {
       const charger = async () => {
         const fichier = DOSSIER_MUSIQUES + piste + (MUSIQUES_AAC.has(piste) ? '.m4a' : '.mp3');
-        const reponse = await fetch(fichier, { priority: piste === this.piste ? 'auto' : 'low' });
-        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-        const tampon = await this.contexte.decodeAudioData(await reponse.arrayBuffer());
+        const tampon = await decoderSon(this.contexte, fichier, {
+          priority: piste === this.piste ? 'auto' : 'low'
+        });
         this.musiques.set(piste, tampon);
         // Garde au plus trois pistes décodées, indépendamment des téléchargements en cours.
         if (this.musiques.size > 3) {

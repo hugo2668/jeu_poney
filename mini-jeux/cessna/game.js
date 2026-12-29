@@ -558,8 +558,11 @@ canvas.addEventListener('pointerup', lacher);
 canvas.addEventListener('pointercancel', lacher);
 
 window.addEventListener('keydown', e => {
-  if (e.key.startsWith('Arrow')) { touches.add(e.key); e.preventDefault(); }
-  if (e.key === 'Escape' || e.key === 'p') etat === 'pause' ? reprendre() : mettreEnPause();
+  if (etat === 'jeu' && e.key.startsWith('Arrow')) { touches.add(e.key); e.preventDefault(); }
+  if (!e.repeat && (e.key === 'Escape' || e.key === 'p')) {
+    if (etat === 'pause') reprendre();
+    else mettreEnPause();
+  }
 });
 window.addEventListener('keyup', e => touches.delete(e.key));
 window.addEventListener('blur', () => touches.clear());
@@ -575,7 +578,7 @@ if (window.parent !== window) {
   const revenir = () => {
     window.parent.postMessage('cessna-retour-aerodrome', window.location.origin);
   };
-  for (const id of ['btn-retour-intro', 'btn-retour']) {
+  for (const id of ['btn-retour-intro', 'btn-retour-pause', 'btn-retour']) {
     $(id).classList.remove('cache');
     $(id).addEventListener('click', revenir);
   }

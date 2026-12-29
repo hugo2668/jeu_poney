@@ -7,7 +7,7 @@ class SceneDialogueParis extends Phaser.Scene {
     const monde = this.scene.get('monde');
     const partir = () => {
       ressourcesJeu.precharger(preparerParis());
-      changerScene(this, () => {
+      return changerScene(this, () => {
         if (!monde.introductionParisVue) {
           monde.introductionParisVue = true;
           monde.sauver(true);
@@ -45,7 +45,7 @@ class SceneDialogueParis extends Phaser.Scene {
       titre = parent.nom;
       message = QUETE_PARIS.interpellations[parent.cle];
       boutons.push({ libelle: 'Réessayer', action: () => {
-        changerScene(this, () => {
+        return changerScene(this, () => {
           this.scene.stop('paris');
           this.scene.start('paris');
         }, { charger: preparerParis });

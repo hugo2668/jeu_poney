@@ -1058,7 +1058,7 @@ requestAnimationFrame(boucle);
 
 if (window.parent !== window) {
   Promise.all([planche.decode(), blizzard.decode()]).then(() => {
-    requestAnimationFrame(() => requestAnimationFrame(() =>
-      window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin)));
+    dessiner();
+    window.parent.postMessage({ type: 'mini-jeu-pret' }, location.origin);
   }, () => window.parent.postMessage({ type: 'mini-jeu-pret', erreur: true }, location.origin));
 }
